@@ -1855,6 +1855,210 @@
                 transform: none !important;
             }
         }
+
+        /* =============================================================
+           MOBILE CONSOLIDATION (#gb-mob-bar, #gb-mob-drawer) & TOUCH TOOLTIP
+           ============================================================= */
+        #gb-mob-bar { display: none; }
+        html.gbx-phone #top-bar .gbx-mrow,
+        html.gbx-phone #top-bar .bar-left,
+        html.gbx-phone #top-bar .bar-right {
+            display: none !important;
+        }
+        html.gbx-phone #gb-mob-bar {
+            display: flex !important;
+            order: 2;
+            flex: 1 1 100%;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 0 0 0;
+            overflow: visible;
+        }
+        html.gbx-phone #gb-mob-bar .btn {
+            flex: 1 1 0;
+            min-width: 0 !important;
+            min-height: 38px !important;
+            max-height: 40px;
+            padding: 4px 6px !important;
+            font-size: 0.94rem !important;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        html.gbx-phone #gb-mob-bar #gb-mob-speed {
+            font-variant-numeric: tabular-nums;
+            font-size: 0.84rem !important;
+            font-weight: 700 !important;
+        }
+        html.gbx-phone #gb-mob-bar #gb-mob-upgrade {
+            background: linear-gradient(180deg, #d89a2c 0%, #a96f16 100%) !important;
+            border-color: #f4d685 !important;
+            color: #211207 !important;
+            font-weight: 800 !important;
+        }
+        html.gbx-phone #gb-mob-bar #gb-mob-style.active,
+        html.gbx-phone #gb-mob-bar .btn.gb-mob-on {
+            border-color: var(--brass-light) !important;
+            box-shadow: 0 0 0 1px rgba(237, 208, 133, 0.52) !important;
+        }
+        html.gbx-phone #gb-build-mode-btn { display: none !important; }
+        html.gbx-phone #toolbar.build-collapsed #toolbar-view { display: none !important; }
+        @media (max-height: 500px) {
+            html.gbx-phone #gb-mob-bar .btn {
+                min-height: 32px !important;
+                max-height: 34px;
+                padding: 2px 5px !important;
+                font-size: 0.85rem !important;
+            }
+        }
+
+        .gb-tap-armed {
+            outline: 2px solid var(--brass-light) !important;
+            outline-offset: 1px;
+            box-shadow: 0 0 0 3px rgba(237, 208, 133, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+            transform: translateY(-1px);
+        }
+        #gb-touch-tip {
+            position: fixed;
+            z-index: 140;
+            pointer-events: none;
+            max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+            background: linear-gradient(180deg, var(--gb-topbar-top), var(--gb-topbar-bot));
+            color: #fff8e8;
+            border: 1.5px solid var(--brass);
+            border-radius: 11px;
+            padding: 6px 12px;
+            box-shadow: 0 8px 22px rgba(10, 6, 2, 0.48);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 1px;
+            font-size: 0.78rem;
+            line-height: 1.25;
+        }
+        #gb-touch-tip.show { display: flex; }
+        #gb-touch-tip .gb-tt-name { font-weight: 700; }
+        #gb-touch-tip .gb-tt-sub { font-size: 0.67rem; font-weight: 700; color: var(--brass-light); }
+
+        #gb-mob-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 124;
+            background: rgba(15, 9, 5, 0.42);
+            display: none;
+        }
+        #gb-mob-drawer-backdrop.open { display: block; }
+        #gb-mob-drawer {
+            position: fixed;
+            left: calc(env(safe-area-inset-left, 0px) + 10px);
+            right: calc(env(safe-area-inset-right, 0px) + 10px);
+            top: calc(var(--gbx-top, 90px) + 8px);
+            z-index: 125;
+            max-width: 420px;
+            margin: 0 auto;
+            max-height: calc(100vh - var(--gbx-top, 90px) - 24px);
+            max-height: calc(100dvh - var(--gbx-top, 90px) - 24px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%);
+            border: 2px solid var(--gb-card-border);
+            border-radius: 16px;
+            box-shadow: 0 14px 34px rgba(12, 6, 2, 0.46), 0 0 0 1px var(--brass);
+            display: none;
+            color: var(--text-main);
+            box-sizing: border-box;
+        }
+        #gb-mob-drawer::-webkit-scrollbar { display: none; }
+        #gb-mob-drawer.open { display: block; }
+        .gb-md-hdr {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%);
+            color: var(--brass-light);
+            padding: 10px 14px;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+            font-weight: 700;
+            font-size: 0.94rem;
+            border-bottom: 2px solid var(--brass);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .gb-md-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            border: 1px solid rgba(214, 167, 74, 0.48);
+            background: rgba(255, 245, 224, 0.12);
+            color: #fff6e0;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .gb-md-list {
+            padding: 10px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 7px;
+        }
+        .gb-md-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: 11px;
+            border: 1.5px solid var(--chuna-border);
+            background: rgba(255, 252, 244, 0.9);
+            color: var(--text-main);
+            font-size: 0.88rem;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+        .gb-md-item:active {
+            background: #f4e6ca;
+            border-color: var(--primary);
+        }
+        body.urdu .gb-md-item { text-align: right; }
+        .gb-md-ico {
+            font-size: 1.15rem;
+            width: 24px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .gb-md-lbl {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .gb-md-badge {
+            flex: 0 0 auto;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(23, 56, 84, 0.10);
+            color: var(--text-main);
+            border: 1px solid rgba(23, 56, 84, 0.22);
+        }
+        .gb-md-badge.on {
+            background: var(--primary);
+            color: #fff8e8;
+            border-color: var(--brass);
+        }
     
     </style>
     <style id="gb-style-css">
@@ -14202,6 +14406,7 @@ window.GBX_ROAD_TILES = {
   html.gbx-phone #top-bar .btn { min-height: 38px; min-width: 38px; font-size: 0.95rem; padding: 4px 8px; flex: 0 0 auto; }
   html.gbx-phone #toolbar { left: 0 !important; right: 0; bottom: 0 !important; top: auto !important; transform: none !important; max-width: none !important; width: 100%; box-sizing: border-box;
              border-radius: 14px 14px 0 0 !important; padding: 6px calc(env(safe-area-inset-right, 0px) + 6px) calc(env(safe-area-inset-bottom, 0px) + 6px) calc(env(safe-area-inset-left, 0px) + 6px) !important; max-height: 46vh !important; max-height: 46dvh !important; }
+  html.gbx-phone #toolbar.build-collapsed #toolbar-view { display: none; }
   html.gbx-phone #toolbar-cats, html.gbx-phone #toolbar-build, html.gbx-phone #toolbar-view { justify-content: flex-start !important; touch-action: pan-x; }
   html.gbx-phone #toolbar-build { overflow-x: auto; flex-wrap: nowrap !important; }
   html.gbx-phone .tool-btn { width: 64px !important; height: 70px !important; flex: 0 0 auto; }
@@ -14212,9 +14417,9 @@ window.GBX_ROAD_TILES = {
   html.gbx-phone #advisor-modal, html.gbx-phone #progression-modal, html.gbx-phone #tax-modal, html.gbx-phone #event-modal, html.gbx-phone #win-modal, html.gbx-phone #gameover-modal { width: calc(100vw - 20px) !important; max-height: 80vh !important; max-height: 80dvh !important; box-sizing: border-box; }
   html.gbx-phone .modal-card { min-width: 0 !important; width: calc(100vw - 24px); box-sizing: border-box; }
   html.gbx-phone .chat-input-row input { font-size: 16px; }
-  html.gbx-phone #gbx-minimap { width: 92px !important; height: 92px !important; left: calc(env(safe-area-inset-left, 0px) + 8px) !important; bottom: auto !important; top: calc(var(--gbx-top, 90px) + 8px) !important; }
+  html.gbx-phone #gbx-minimap { width: 76px !important; height: 76px !important; left: calc(env(safe-area-inset-left, 0px) + 8px) !important; bottom: auto !important; top: calc(var(--gbx-top, 90px) + 8px) !important; }
   html.gbx-phone #gbx-hint { top: calc(var(--gbx-top, 90px) + 6px) !important; left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px); transform: none !important; max-width: 55vw; white-space: normal; font-size: 0.7rem !important; }
-  html.gbx-phone #gbx-onboard { top: calc(var(--gbx-top, 90px) + 108px) !important; font-size: 0.85rem !important; max-width: calc(100vw - 20px) !important; }
+  html.gbx-phone #gbx-onboard { top: calc(var(--gbx-top, 90px) + 92px) !important; font-size: 0.85rem !important; max-width: calc(100vw - 20px) !important; }
   html.gbx-phone #gbx-buzurg { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: calc(env(safe-area-inset-right, 0px) + 8px); max-width: none !important; top: auto !important; bottom: calc(var(--gbx-bot, 120px) + 8px) !important; font-size: 0.8rem !important; }
   html.gbx-phone #nds-pill { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; top: auto !important; bottom: calc(var(--gbx-bot, 120px) + 8px) !important; }
   html.gbx-phone #nds-fab { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; top: auto !important; bottom: calc(var(--gbx-bot, 120px) + 48px) !important; }
@@ -14222,9 +14427,9 @@ window.GBX_ROAD_TILES = {
   html.gbx-phone #gbx-selftest { top: calc(var(--gbx-top, 90px) + 6px) !important; max-width: calc(100vw - 20px) !important; max-height: 70vh; max-height: 70dvh; overflow-y: auto; }
   html.gbx-phone #gbx-ach-modal { max-height: 75vh !important; max-height: 75dvh !important; }
   html.gbx-phone .notification { pointer-events: none; max-width: calc(100vw - 24px); font-size: 0.85rem; padding: 8px 12px !important; }
-  html.gbx-phone #tile-tooltip { position: fixed !important; top: calc(var(--gbx-top, 90px) + 6px) !important; left: calc(env(safe-area-inset-left, 0px) + 108px) !important; right: calc(env(safe-area-inset-right, 0px) + 8px); max-width: none !important; }
+  html.gbx-phone #tile-tooltip { position: fixed !important; top: calc(var(--gbx-top, 90px) + 6px) !important; left: calc(env(safe-area-inset-left, 0px) + 92px) !important; right: calc(env(safe-area-inset-right, 0px) + 8px); max-width: none !important; }
   html.gbx-phone body.urdu #gbx-minimap { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; }
-  html.gbx-phone body.urdu #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: calc(env(safe-area-inset-right, 0px) + 108px) !important; }
+  html.gbx-phone body.urdu #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: calc(env(safe-area-inset-right, 0px) + 92px) !important; }
   html.gbx-phone body.urdu #gbx-zone-panel { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: auto !important; }
   html.gbx-phone body.urdu #nds-pill { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; top: auto !important; }
   html.gbx-phone body.urdu #nds-fab { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; top: auto !important; }
@@ -14238,14 +14443,14 @@ window.GBX_ROAD_TILES = {
   html.gbx-phone #toolbar.build-collapsed #toolbar-view { display: none; }
   html.gbx-phone #toolbar.build-collapsed #toolbar-cats, html.gbx-phone #toolbar.build-collapsed #toolbar-build { display: none; }
   html.gbx-phone .tool-btn { height: 58px !important; }
-  html.gbx-phone #gbx-minimap { width: 72px !important; height: 72px !important; }
-  html.gbx-phone #gbx-onboard { top: calc(var(--gbx-top, 70px) + 88px) !important; }
+  html.gbx-phone #gbx-minimap { width: 64px !important; height: 64px !important; }
+  html.gbx-phone #gbx-onboard { top: calc(var(--gbx-top, 70px) + 80px) !important; }
   html.gbx-phone #nds-pill { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; top: auto !important; bottom: calc(var(--gbx-bot, 52px) + 8px) !important; }
   html.gbx-phone #nds-fab { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; top: auto !important; bottom: calc(var(--gbx-bot, 52px) + 46px) !important; }
   html.gbx-phone body.urdu #nds-pill { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; top: auto !important; }
   html.gbx-phone body.urdu #nds-fab { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; top: auto !important; }
-  html.gbx-phone #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 88px) !important; }
-  html.gbx-phone body.urdu #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: calc(env(safe-area-inset-right, 0px) + 88px) !important; }
+  html.gbx-phone #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 80px) !important; }
+  html.gbx-phone body.urdu #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: calc(env(safe-area-inset-right, 0px) + 80px) !important; }
   html.gbx-phone #selection-panel { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; width: min(300px, 42vw); top: calc(var(--gbx-top, 70px) + 6px) !important; bottom: calc(var(--gbx-bot, 52px) + 6px) !important; max-height: none; }
   #gbx-touchbar { left: auto; right: calc(env(safe-area-inset-right, 0px) + 8px); width: min(420px, 60vw); padding: 6px 8px; }
   #gbx-touchbar button { min-height: 38px; }
@@ -19205,6 +19410,210 @@ const GBTheme = (function () {
                 transform: none !important;
             }
         }
+
+        /* =============================================================
+           MOBILE CONSOLIDATION (#gb-mob-bar, #gb-mob-drawer) & TOUCH TOOLTIP
+           ============================================================= */
+        #gb-mob-bar { display: none; }
+        html.gbx-phone #top-bar .gbx-mrow,
+        html.gbx-phone #top-bar .bar-left,
+        html.gbx-phone #top-bar .bar-right {
+            display: none !important;
+        }
+        html.gbx-phone #gb-mob-bar {
+            display: flex !important;
+            order: 2;
+            flex: 1 1 100%;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 0 0 0;
+            overflow: visible;
+        }
+        html.gbx-phone #gb-mob-bar .btn {
+            flex: 1 1 0;
+            min-width: 0 !important;
+            min-height: 38px !important;
+            max-height: 40px;
+            padding: 4px 6px !important;
+            font-size: 0.94rem !important;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        html.gbx-phone #gb-mob-bar #gb-mob-speed {
+            font-variant-numeric: tabular-nums;
+            font-size: 0.84rem !important;
+            font-weight: 700 !important;
+        }
+        html.gbx-phone #gb-mob-bar #gb-mob-upgrade {
+            background: linear-gradient(180deg, #d89a2c 0%, #a96f16 100%) !important;
+            border-color: #f4d685 !important;
+            color: #211207 !important;
+            font-weight: 800 !important;
+        }
+        html.gbx-phone #gb-mob-bar #gb-mob-style.active,
+        html.gbx-phone #gb-mob-bar .btn.gb-mob-on {
+            border-color: var(--brass-light) !important;
+            box-shadow: 0 0 0 1px rgba(237, 208, 133, 0.52) !important;
+        }
+        html.gbx-phone #gb-build-mode-btn { display: none !important; }
+        html.gbx-phone #toolbar.build-collapsed #toolbar-view { display: none !important; }
+        @media (max-height: 500px) {
+            html.gbx-phone #gb-mob-bar .btn {
+                min-height: 32px !important;
+                max-height: 34px;
+                padding: 2px 5px !important;
+                font-size: 0.85rem !important;
+            }
+        }
+
+        .gb-tap-armed {
+            outline: 2px solid var(--brass-light) !important;
+            outline-offset: 1px;
+            box-shadow: 0 0 0 3px rgba(237, 208, 133, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+            transform: translateY(-1px);
+        }
+        #gb-touch-tip {
+            position: fixed;
+            z-index: 140;
+            pointer-events: none;
+            max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+            background: linear-gradient(180deg, var(--gb-topbar-top), var(--gb-topbar-bot));
+            color: #fff8e8;
+            border: 1.5px solid var(--brass);
+            border-radius: 11px;
+            padding: 6px 12px;
+            box-shadow: 0 8px 22px rgba(10, 6, 2, 0.48);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 1px;
+            font-size: 0.78rem;
+            line-height: 1.25;
+        }
+        #gb-touch-tip.show { display: flex; }
+        #gb-touch-tip .gb-tt-name { font-weight: 700; }
+        #gb-touch-tip .gb-tt-sub { font-size: 0.67rem; font-weight: 700; color: var(--brass-light); }
+
+        #gb-mob-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 124;
+            background: rgba(15, 9, 5, 0.42);
+            display: none;
+        }
+        #gb-mob-drawer-backdrop.open { display: block; }
+        #gb-mob-drawer {
+            position: fixed;
+            left: calc(env(safe-area-inset-left, 0px) + 10px);
+            right: calc(env(safe-area-inset-right, 0px) + 10px);
+            top: calc(var(--gbx-top, 90px) + 8px);
+            z-index: 125;
+            max-width: 420px;
+            margin: 0 auto;
+            max-height: calc(100vh - var(--gbx-top, 90px) - 24px);
+            max-height: calc(100dvh - var(--gbx-top, 90px) - 24px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%);
+            border: 2px solid var(--gb-card-border);
+            border-radius: 16px;
+            box-shadow: 0 14px 34px rgba(12, 6, 2, 0.46), 0 0 0 1px var(--brass);
+            display: none;
+            color: var(--text-main);
+            box-sizing: border-box;
+        }
+        #gb-mob-drawer::-webkit-scrollbar { display: none; }
+        #gb-mob-drawer.open { display: block; }
+        .gb-md-hdr {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%);
+            color: var(--brass-light);
+            padding: 10px 14px;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+            font-weight: 700;
+            font-size: 0.94rem;
+            border-bottom: 2px solid var(--brass);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .gb-md-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            border: 1px solid rgba(214, 167, 74, 0.48);
+            background: rgba(255, 245, 224, 0.12);
+            color: #fff6e0;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .gb-md-list {
+            padding: 10px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 7px;
+        }
+        .gb-md-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: 11px;
+            border: 1.5px solid var(--chuna-border);
+            background: rgba(255, 252, 244, 0.9);
+            color: var(--text-main);
+            font-size: 0.88rem;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+        .gb-md-item:active {
+            background: #f4e6ca;
+            border-color: var(--primary);
+        }
+        body.urdu .gb-md-item { text-align: right; }
+        .gb-md-ico {
+            font-size: 1.15rem;
+            width: 24px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .gb-md-lbl {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .gb-md-badge {
+            flex: 0 0 auto;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(23, 56, 84, 0.10);
+            color: var(--text-main);
+            border: 1px solid rgba(23, 56, 84, 0.22);
+        }
+        .gb-md-badge.on {
+            background: var(--primary);
+            color: #fff8e8;
+            border-color: var(--brass);
+        }
     `;
 
     // Map every building type to its best 1x rendered isometric sprite data URI
@@ -19274,6 +19683,20 @@ const GBTheme = (function () {
                 sep.className = 'gb-top-sep';
                 rightBar.insertBefore(sep, firstAccent);
             }
+        }
+        // Consolidated Mobile Top Bar (#gb-mob-bar): slim 5-button strip (6 when Upgrade All is ready)
+        const topBarEl = document.getElementById('top-bar');
+        if (topBarEl && !document.getElementById('gb-mob-bar')) {
+            const mb = document.createElement('div');
+            mb.id = 'gb-mob-bar';
+            mb.innerHTML =
+                '<button type="button" class="btn btn-secondary" id="gb-mob-speed" data-tip-en="Game Speed (1x)" data-tip-ur="رفتار تبدیل کریں (1x)">1× ▸</button>' +
+                '<button type="button" class="btn" id="gb-mob-upgrade" style="display:none;" data-tip-en="Upgrade All Buildings" data-tip-ur="تمام عمارتیں اپ گریڈ">⬆</button>' +
+                '<button type="button" class="btn btn-accent" id="gb-mob-village" data-tip-en="Village Tools" data-tip-ur="گاؤں کے اوزار">🏘️</button>' +
+                '<button type="button" class="btn btn-secondary" id="gb-mob-style" data-tip-en="Art Style" data-tip-ur="تصویری انداز">🎨</button>' +
+                '<button type="button" class="btn btn-secondary" id="gb-mob-save" data-tip-en="Save Game" data-tip-ur="گیم محفوظ کریں">💾</button>' +
+                '<button type="button" class="btn btn-secondary" id="gb-mob-menu" data-tip-en="Menu & Settings" data-tip-ur="مینو اور ترتیبات">☰</button>';
+            topBarEl.appendChild(mb);
         }
         // Add bespoke heritage dome/arch crest + bilingual Urdu calligraphy on Landing Page
         const lt = document.getElementById('landing-title');
@@ -19570,6 +19993,10 @@ const GBTheme = (function () {
         setTitle('#top-bar button[onclick*="growVillage"]', 'Expand roads and village (G)', 'سڑکیں اور گاؤں بڑھائیں (G)');
         setTitle('#top-bar button[onclick*="generateVillage"]', 'Generate new village (Shift+G, press twice)', 'نیا گاؤں بنائیں (Shift+G دو بار دبائیں)');
         setTitle('#top-bar button[onclick*="showAchievements"]', 'Achievements', 'کامیابیاں');
+        document.querySelectorAll('#gb-mob-bar button[data-tip-en]').forEach(b => {
+            b.title = isUr ? (b.dataset.tipUr || b.dataset.tipEn) : b.dataset.tipEn;
+            b.setAttribute('aria-label', b.title);
+        });
     }
 
     let _closeAllModalsFn = () => {};
@@ -19577,6 +20004,8 @@ const GBTheme = (function () {
     let _closeSettingsModalFn = () => {};
     let _toggleSettingsModalFn = () => {};
     let _syncInGameSettingsFn = () => {};
+    let _openMobDrawerFn = () => {};
+    let _closeMobDrawerFn = () => {};
 
     function refreshLanguageUI() {
         const isUr = typeof state !== 'undefined' && state.language === 'ur';
@@ -19898,6 +20327,7 @@ const GBTheme = (function () {
                 const zp = document.getElementById('gbx-zone-panel');
                 if (zp && zp.style.display !== 'none') zp.style.display = 'none';
             }
+            if (exceptId !== 'gb-mob-drawer') closeMobileDrawer();
             if (exceptId !== 'selection-panel' && typeof state !== 'undefined' && state.selectedTile) {
                 state.selectedTile = null;
                 const sp = document.getElementById('selection-panel');
@@ -20669,6 +21099,272 @@ const GBTheme = (function () {
             });
         }
 
+        // 8. Consolidated Mobile Drawers (Village + Menu) & Single-Tap Preview Tooltip / Double-Tap Execute
+        let activeMobDrawer = null;
+        const syncMobileSpeedBtn = () => {
+            const sb = document.getElementById('gb-mob-speed');
+            if (!sb || typeof state === 'undefined') return;
+            const sp = state.speed || 0;
+            const labelMap = { 0: '⏸', 1: '1×', 2: '2×', 4: '4×' };
+            sb.textContent = (labelMap[sp] || (sp + '×')) + ' ▸';
+            const enName = sp === 0 ? 'Paused (Tap for 1×)' : `Speed ${sp}× (Tap to change)`;
+            const urName = sp === 0 ? 'رکا ہوا (1× کے لیے چھوئیں)' : `رفتار ${sp}× (بدلنے کے لیے چھوئیں)`;
+            sb.dataset.tipEn = enName;
+            sb.dataset.tipUr = urName;
+            sb.title = state.language === 'ur' ? urName : enName;
+            sb.classList.toggle('gb-mob-on', sp > 1);
+        };
+        if (typeof setSpeed === 'function') {
+            const _prevSpeed = setSpeed;
+            setSpeed = function () {
+                const r = _prevSpeed.apply(this, arguments);
+                try { syncMobileSpeedBtn(); } catch (e) { }
+                return r;
+            };
+        }
+        syncMobileSpeedBtn();
+
+        const syncMobileUpgradeBtn = () => {
+            const src = document.getElementById('global-upgrade-all-btn');
+            const dst = document.getElementById('gb-mob-upgrade');
+            if (!src || !dst) return;
+            const vis = src.style.display !== 'none' && getComputedStyle(src).display !== 'none';
+            dst.style.display = vis ? 'inline-flex' : 'none';
+            if (vis) {
+                dst.textContent = (src.textContent || '⬆').trim() || '⬆';
+                const tip = src.title || (typeof state !== 'undefined' && state.language === 'ur' ? 'تمام عمارتیں اپ گریڈ' : 'Upgrade All Buildings');
+                dst.dataset.tipEn = tip;
+                dst.dataset.tipUr = tip;
+                dst.title = tip;
+            }
+        };
+        const srcUpg = document.getElementById('global-upgrade-all-btn');
+        if (srcUpg && typeof MutationObserver !== 'undefined') {
+            new MutationObserver(syncMobileUpgradeBtn).observe(srcUpg, { attributes: true, childList: true, characterData: true, subtree: true });
+        }
+        syncMobileUpgradeBtn();
+
+        const syncMobileStyleBtn = () => {
+            const ms = document.getElementById('gb-mob-style');
+            if (!ms) return;
+            const styled = /\bgb-style-/.test(document.body.className) && !document.body.classList.contains('gb-style-classic');
+            ms.classList.toggle('active', styled);
+        };
+        if (typeof MutationObserver !== 'undefined') {
+            new MutationObserver(syncMobileStyleBtn).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        }
+        syncMobileStyleBtn();
+
+        const closeMobileDrawer = () => {
+            activeMobDrawer = null;
+            const bd = document.getElementById('gb-mob-drawer-backdrop');
+            const dr = document.getElementById('gb-mob-drawer');
+            if (bd) bd.classList.remove('open');
+            if (dr) dr.classList.remove('open');
+        };
+
+        const renderMobileDrawer = (kind) => {
+            let bd = document.getElementById('gb-mob-drawer-backdrop');
+            if (!bd) {
+                bd = document.createElement('div');
+                bd.id = 'gb-mob-drawer-backdrop';
+                bd.addEventListener('click', (e) => { e.stopPropagation(); closeMobileDrawer(); });
+                document.body.appendChild(bd);
+                stopCanvasBleed(bd);
+            }
+            let dr = document.getElementById('gb-mob-drawer');
+            if (!dr) {
+                dr = document.createElement('div');
+                dr.id = 'gb-mob-drawer';
+                dr.setAttribute('role', 'dialog');
+                dr.setAttribute('aria-modal', 'true');
+                document.body.appendChild(dr);
+                stopCanvasBleed(dr);
+            }
+            const isUr = typeof state !== 'undefined' && state.language === 'ur';
+            const expCost = (typeof state !== 'undefined' && state.expandCost) ? `$${state.expandCost}` : '';
+            const sndOn = !(typeof audio !== 'undefined' && audio.muted);
+            const musOn = (window.GBMusic && typeof GBMusic.isEnabled === 'function')
+                ? GBMusic.isEnabled()
+                : !(typeof audio !== 'undefined' && audio.musicMuted);
+
+            const items = kind === 'village' ? [
+                { ico: '💰', en: 'Tax Policy', ur: 'ٹیکس پالیسی', fn: () => { if (typeof toggleTaxModal === 'function') toggleTaxModal(); } },
+                { ico: '🏆', en: 'Village Progression', ur: 'گاؤں کی ترقی', fn: () => { if (typeof toggleProgression === 'function') toggleProgression(); } },
+                { ico: '💬', en: 'Buzurg (Village Elder)', ur: 'بزرگ (گاؤں کے رہنما)', fn: () => { if (typeof toggleAdvisor === 'function') toggleAdvisor(); } },
+                { ico: '🗺️', en: 'Zones & Daily Growth', ur: 'زون اور روزانہ ترقی', fn: () => { if (window.GBX && GBX.toggleZones) GBX.toggleZones(); } },
+                { ico: '🌱', en: 'Expand Village Roads', ur: 'سڑکیں اور گاؤں بڑھائیں', fn: () => { if (window.GBX && GBX.growVillage) GBX.growVillage(); } },
+                { ico: '🌾', en: 'Expand Land', ur: 'زمین بڑھائیں', badge: expCost, fn: () => { if (typeof expandMap === 'function') expandMap(); } },
+                { ico: '🔒', en: 'Lock Tiles Brush', ur: 'ٹائلیں بند کریں', fn: () => { if (window.GBX && GBX.toggleZones) { GBX.toggleZones(true); if (GBX.setZoneBrush) GBX.setZoneBrush('LOCK'); } } },
+                { ico: '🏅', en: 'Achievements', ur: 'کامیابیاں', fn: () => { if (window.GBX && GBX.showAchievements) GBX.showAchievements(); } },
+                { ico: '🎲', en: 'Generate New Village', ur: 'نیا گاؤں بنائیں', fn: () => { if (window.GBX && GBX.generateVillage) GBX.generateVillage(false); } }
+            ] : [
+                { ico: '🌐', en: 'Language', ur: 'زبان', badge: isUr ? 'اردو' : 'English', badgeOn: true, fn: () => { if (typeof toggleLang === 'function') toggleLang(); } },
+                { ico: sndOn ? '🔊' : '🔇', en: 'Sound Effects', ur: 'آواز کے اثرات', badge: sndOn ? (isUr ? 'چالو' : 'On') : (isUr ? 'بند' : 'Off'), badgeOn: sndOn, fn: () => { if (typeof toggleMute === 'function') toggleMute(); } },
+                { ico: '🎵', en: 'Folk Music', ur: 'لوک موسیقی', badge: musOn ? (isUr ? 'چالو' : 'On') : (isUr ? 'بند' : 'Off'), badgeOn: musOn, fn: () => { if (window.GBMusic && GBMusic.toggle) GBMusic.toggle(); } },
+                { ico: '💾', en: 'Save Game', ur: 'گیم محفوظ کریں', fn: () => { if (typeof showSaveModal === 'function') showSaveModal(); } },
+                { ico: '📂', en: 'Load Game', ur: 'گیم لوڈ کریں', fn: () => { if (typeof showLoadModal === 'function') showLoadModal(); } },
+                { ico: '⚙️', en: 'Game Settings', ur: 'گیم کی ترتیبات', fn: () => { openSettingsModal(); } },
+                { ico: '🏠', en: 'Main Menu', ur: 'مین مینو', fn: () => { if (typeof goToMenu === 'function') goToMenu(); } }
+            ];
+
+            const title = kind === 'village'
+                ? (isUr ? '🏘️ گاؤں کے اوزار' : '🏘️ Village Tools')
+                : (isUr ? '☰ مینو اور ترتیبات' : '☰ Menu & Settings');
+
+            dr.innerHTML = `<div class="gb-md-hdr"><span>${title}</span><button type="button" class="gb-md-close" aria-label="Close">✕</button></div><div class="gb-md-list"></div>`;
+            dr.querySelector('.gb-md-close').addEventListener('click', (e) => { e.stopPropagation(); closeMobileDrawer(); });
+            const list = dr.querySelector('.gb-md-list');
+            items.forEach(item => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'gb-md-item';
+                const badgeHtml = item.badge ? `<span class="gb-md-badge${item.badgeOn ? ' on' : ''}">${item.badge}</span>` : '';
+                b.innerHTML = `<span class="gb-md-ico">${item.ico}</span><span class="gb-md-lbl">${isUr ? item.ur : item.en}</span>${badgeHtml}`;
+                b.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    closeMobileDrawer();
+                    try { item.fn(); } catch (err) { }
+                });
+                list.appendChild(b);
+            });
+            bd.classList.add('open');
+            dr.classList.add('open');
+        };
+
+        const openMobileDrawer = (kind) => {
+            const k = kind === 'menu' ? 'menu' : 'village';
+            const dr = document.getElementById('gb-mob-drawer');
+            if (dr && dr.classList.contains('open') && activeMobDrawer === k) {
+                closeMobileDrawer();
+                return;
+            }
+            closeAllModals('gb-mob-drawer');
+            activeMobDrawer = k;
+            renderMobileDrawer(k);
+        };
+        _openMobDrawerFn = openMobileDrawer;
+        _closeMobDrawerFn = closeMobileDrawer;
+
+        const wireMobBar = () => {
+            const on = (id, fn) => {
+                const el = document.getElementById(id);
+                if (el && !el.dataset.gbWired) {
+                    el.dataset.gbWired = '1';
+                    el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); });
+                }
+            };
+            on('gb-mob-speed', () => {
+                const order = [1, 2, 4, 0];
+                const cur = (typeof state !== 'undefined' && state.speed != null) ? state.speed : 1;
+                const next = order[(order.indexOf(cur) + 1) % order.length];
+                if (typeof setSpeed === 'function') setSpeed(next);
+            });
+            on('gb-mob-upgrade', () => {
+                if (typeof upgradeAll === 'function') upgradeAll();
+                else {
+                    const src = document.getElementById('global-upgrade-all-btn');
+                    if (src) src.click();
+                }
+            });
+            on('gb-mob-village', () => openMobileDrawer('village'));
+            on('gb-mob-style', () => {
+                if (window.GBStyle && typeof GBStyle.toggleMenu === 'function') GBStyle.toggleMenu();
+            });
+            on('gb-mob-save', () => {
+                if (typeof showSaveModal === 'function') showSaveModal();
+            });
+            on('gb-mob-menu', () => openMobileDrawer('menu'));
+        };
+        wireMobBar();
+
+        // Single-Tap Preview Tooltip + Double-Tap Execute for Mobile Touch Icon Buttons (#top-bar & #nds-fab)
+        let armedBtn = null;
+        let armedTimer = 0;
+        let lastTouchTs = 0;
+        const markTouchInput = () => { lastTouchTs = Date.now(); };
+        document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') markTouchInput(); }, { capture: true, passive: true });
+        document.addEventListener('touchstart', markTouchInput, { capture: true, passive: true });
+
+        const ensureTouchTip = () => {
+            let tip = document.getElementById('gb-touch-tip');
+            if (!tip) {
+                tip = document.createElement('div');
+                tip.id = 'gb-touch-tip';
+                tip.setAttribute('role', 'status');
+                tip.innerHTML = '<span class="gb-tt-name"></span><span class="gb-tt-sub"></span>';
+                document.body.appendChild(tip);
+            }
+            return tip;
+        };
+        const disarmTouchTip = () => {
+            clearTimeout(armedTimer);
+            armedTimer = 0;
+            if (armedBtn) { armedBtn.classList.remove('gb-tap-armed'); armedBtn = null; }
+            const tip = document.getElementById('gb-touch-tip');
+            if (tip) tip.classList.remove('show');
+        };
+        const getButtonTipLabel = (btn) => {
+            const isUr = typeof state !== 'undefined' && state.language === 'ur';
+            let txt = isUr ? (btn.dataset.tipUr || btn.dataset.tipEn || '') : (btn.dataset.tipEn || '');
+            if (!txt) txt = (btn.title || btn.getAttribute('aria-label') || btn.textContent || '').trim();
+            return txt.replace(/\s*\([^)]*(Shift\+|press twice|[A-Z0-9])\)\s*$/i, '').trim();
+        };
+        const showTouchTipFor = (btn) => {
+            disarmTouchTip();
+            const label = getButtonTipLabel(btn);
+            if (!label) return false;
+            const isUr = typeof state !== 'undefined' && state.language === 'ur';
+            const tip = ensureTouchTip();
+            tip.querySelector('.gb-tt-name').textContent = label;
+            tip.querySelector('.gb-tt-sub').textContent = isUr ? 'عمل کے لیے دوبارہ چھوئیں' : 'Tap again to activate';
+            tip.classList.add('show');
+            armedBtn = btn;
+            btn.classList.add('gb-tap-armed');
+
+            const br = btn.getBoundingClientRect();
+            const tr = tip.getBoundingClientRect();
+            const pad = 8;
+            let left = Math.round(br.left + br.width / 2 - tr.width / 2);
+            left = Math.max(pad, Math.min(window.innerWidth - tr.width - pad, left));
+            let top = Math.round(br.bottom + 8);
+            if (btn.closest('#nds-fab') || top + tr.height > window.innerHeight - pad) {
+                top = Math.max(pad, Math.round(br.top - tr.height - 8));
+            }
+            tip.style.left = left + 'px';
+            tip.style.top = top + 'px';
+            armedTimer = setTimeout(disarmTouchTip, 3200);
+            return true;
+        };
+
+        document.addEventListener('click', (e) => {
+            if (!e.isTrusted) return;
+            const target = e.target && e.target.closest ? e.target.closest('#top-bar button.btn, #nds-fab button') : null;
+            const isPhone = document.documentElement.classList.contains('gbx-phone');
+            const isTouchClick = isPhone || (Date.now() - lastTouchTs < 1200);
+            if (!target) {
+                if (armedBtn) disarmTouchTip();
+                return;
+            }
+            if (!isTouchClick) {
+                if (armedBtn) disarmTouchTip();
+                return;
+            }
+            if (armedBtn === target) {
+                disarmTouchTip();
+                return;
+            }
+            if (showTouchTipFor(target)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                e.stopPropagation();
+            }
+        }, true);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && armedBtn) disarmTouchTip();
+        }, true);
+        window.addEventListener('resize', disarmTouchTip);
+
         const tbHoverEl = document.getElementById('toolbar');
         const handleBtn = document.getElementById('build-handle-btn');
         // Remove v74's original captured mouseenter/click listeners so hovering #toolbar in Click mode NEVER pops it open,
@@ -20745,6 +21441,8 @@ const GBTheme = (function () {
             const r = _prevRefresh.apply(this, arguments);
             syncQuickTools();
             syncBuildTriggerUI();
+            syncMobileSpeedBtn();
+            if (activeMobDrawer) renderMobileDrawer(activeMobDrawer);
             return r;
         };
         // Initial sync for RTL direction, top-bar tooltips, and trigger labels
@@ -20794,6 +21492,8 @@ const GBTheme = (function () {
 
     return {
         init, enhanceToolbar, spriteUriFor, refreshLanguageUI, syncBarMetrics, fitLandingCard,
+        openMobileDrawer: (kind) => _openMobDrawerFn(kind),
+        closeMobileDrawer: () => _closeMobDrawerFn(),
         closeAllModals: (exceptId) => _closeAllModalsFn(exceptId),
         openSettingsModal: () => _openSettingsModalFn(),
         closeSettingsModal: () => _closeSettingsModalFn(),
