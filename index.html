@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#102a42">
+    <meta name="theme-color" content="#2a180e">
     <meta name="description" content="Gaon Banao (گاؤں بناؤ) — Pakistani isometric village-building simulation game.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -360,15 +360,42 @@
             --bg-glass: rgba(247, 239, 224, 0.96);
             --text-main: #2a1b12;
             --text-muted: #6e5947;
+            --gb-topbar-top: #3c2416;
+            --gb-topbar-mid: #2a180e;
+            --gb-topbar-bot: #1f1109;
+            --gb-btn-top: #4b2f1e;
+            --gb-btn-bot: #331e12;
+            --gb-card-top: #fcf5e7;
+            --gb-card-bot: #f0e2c6;
+            --gb-card-border: #3c2214;
+        }
+
+        html, body {
+            overscroll-behavior: none;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            color-scheme: light;
         }
 
         body {
-            font-family: 'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Trebuchet MS', system-ui, sans-serif;
             background: #2b2116;
             color: var(--text-main);
         }
         body.urdu {
-            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
+        }
+
+        /* Cross-platform tap, touch & keyboard focus ergonomics */
+        #top-bar, #toolbar, .btn, .tool-btn, .tab-btn, .view-btn,
+        .landing-btn, .gb-lp-style-pill, #gb-lp-music, #nds-pill, #nds-fab button,
+        .gb-qt-btn, .build-handle-btn, #gb-build-mode-btn {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        :focus-visible {
+            outline: 2px solid var(--brass-light);
+            outline-offset: 2px;
         }
 
         /* =============================================================
@@ -376,12 +403,13 @@
            ============================================================= */
         #top-bar {
             height: calc(62px + env(safe-area-inset-top, 0px)) !important;
-            background: linear-gradient(180deg, #3c2416 0%, #2a180e 86%, #1f1109 100%) !important;
-            border-bottom: 1px solid #1a0f08 !important;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-mid) 86%, var(--gb-topbar-bot) 100%) !important;
+            border-bottom: 1px solid var(--gb-topbar-bot) !important;
             box-shadow: 0 4px 18px rgba(18, 10, 4, 0.42), inset 0 1px 0 rgba(237, 208, 133, 0.18) !important;
             padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px)) !important;
             color: #f7ecd6;
             overflow: visible !important;
+            contain: layout style;
             z-index: 45 !important;
         }
         #top-bar::after {
@@ -405,7 +433,7 @@
 
         /* Heritage Brand Crest */
         .game-title {
-            font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif !important;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif !important;
             font-size: 1.12rem !important;
             font-weight: 700 !important;
             color: var(--brass-light) !important;
@@ -418,7 +446,7 @@
         }
         .game-title::after {
             content: 'گاؤں بناؤ';
-            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
             font-size: 0.84rem;
             font-weight: 400;
             color: #c9b28a;
@@ -467,23 +495,24 @@
             font-size: 0.82rem !important;
             font-weight: 600 !important;
             border: 1px solid rgba(214, 167, 74, 0.36) !important;
-            background: linear-gradient(180deg, #4b2f1e 0%, #331e12 100%) !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
             color: #f6ead4 !important;
             box-shadow: 0 1px 3px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255, 232, 180, 0.14) !important;
-            transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease !important;
+            transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, filter 0.14s ease !important;
             line-height: 1.15;
             min-height: 30px;
             display: inline-flex; align-items: center; justify-content: center;
         }
         #top-bar .btn:hover {
             border-color: var(--brass-light) !important;
-            background: linear-gradient(180deg, #5c3a25 0%, #3f2617 100%) !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
+            filter: brightness(1.16);
             transform: translateY(-1px);
         }
         #top-bar .btn:active { transform: translateY(0); }
         #top-bar #lang-btn {
-            background: linear-gradient(180deg, #1f6b47 0%, #154e33 100%) !important;
-            border-color: rgba(214, 167, 74, 0.55) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
+            border-color: var(--brass) !important;
             color: #fff6e0 !important;
             padding: 4px 10px !important;
         }
@@ -494,18 +523,19 @@
             font-size: 0.76rem !important;
         }
         #top-bar .speed-btn.active {
-            background: linear-gradient(180deg, #257a50 0%, #185738 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             border-color: var(--brass-light) !important;
             color: #fff9ec !important;
             box-shadow: 0 0 0 1px rgba(237, 208, 133, 0.45), 0 2px 6px rgba(0,0,0,0.35) !important;
         }
         #top-bar .btn-accent {
-            background: linear-gradient(180deg, #59361e 0%, #3b2212 100%) !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
             border-color: rgba(214, 167, 74, 0.45) !important;
         }
         #top-bar .btn-accent:hover {
-            background: linear-gradient(180deg, #744625 0%, #523018 100%) !important;
-            border-color: #f5d887 !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
+            filter: brightness(1.18);
+            border-color: var(--brass-light) !important;
         }
         #global-upgrade-all-btn {
             background: linear-gradient(180deg, #d89a2c 0%, #a96f16 100%) !important;
@@ -542,17 +572,23 @@
             left: calc(50% - 36px) !important;
             max-height: min(244px, calc(100vh - var(--gbx-top, 62px) - 80px)) !important;
             max-height: min(244px, calc(100dvh - var(--gbx-top, 62px) - 80px)) !important;
-            background: linear-gradient(180deg, rgba(249, 242, 227, 0.96) 0%, rgba(239, 226, 201, 0.96) 100%) !important;
-            border: 2px solid #593924 !important;
-            border-top: 3px solid #3c2416 !important;
+            background: linear-gradient(180deg, var(--chuna) 0%, var(--chuna-deep) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
+            border-top: 3px solid var(--gb-topbar-top) !important;
             border-radius: 13px !important;
-            box-shadow: 0 8px 24px rgba(22, 12, 5, 0.32), inset 0 1px 0 rgba(255, 252, 244, 0.9), 0 0 0 1px rgba(214, 167, 74, 0.55) !important;
+            box-shadow: 0 8px 24px rgba(22, 12, 5, 0.32), inset 0 1px 0 rgba(255, 252, 244, 0.9), 0 0 0 1px var(--brass) !important;
             padding: 6px 10px 7px 10px !important;
             gap: 5px !important;
+            contain: layout style;
             z-index: 35 !important;
             box-sizing: border-box !important;
         }
-        #toolbar-build { justify-content: flex-start !important; }
+        #toolbar-build {
+            justify-content: flex-start !important;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        #toolbar-build::-webkit-scrollbar { display: none; }
         #toolbar::before {
             content: '';
             position: absolute; top: 0; left: 10px; right: 10px; height: 4px;
@@ -564,19 +600,20 @@
 
         /* Collapsed Handle Button */
         .build-handle-btn {
-            background: linear-gradient(180deg, #1f6b47 0%, #154e33 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             color: #fff8e7 !important;
             border: 1.5px solid var(--brass) !important;
             border-radius: 999px !important;
             padding: 6px 18px !important;
-            font-family: Georgia, serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             font-size: 0.84rem !important;
             font-weight: 700 !important;
             letter-spacing: 0.3px;
             box-shadow: 0 3px 8px rgba(20, 45, 30, 0.28), inset 0 1px 0 rgba(255, 240, 195, 0.25) !important;
         }
         .build-handle-btn:hover {
-            background: linear-gradient(180deg, #277d54 0%, #195d3d 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
+            filter: brightness(1.1);
             transform: translateY(-1px);
         }
 
@@ -624,11 +661,11 @@
             align-items: center;
             gap: 5px;
             padding: 6px 8px;
-            background: linear-gradient(180deg, rgba(249, 242, 227, 0.96) 0%, rgba(239, 226, 201, 0.96) 100%);
-            border: 2px solid #593924;
-            border-top: 3px solid #3c2416;
+            background: linear-gradient(180deg, var(--chuna) 0%, var(--chuna-deep) 100%);
+            border: 2px solid var(--gb-card-border);
+            border-top: 3px solid var(--gb-topbar-top);
             border-radius: 13px;
-            box-shadow: 0 8px 22px rgba(22, 12, 5, 0.34), 0 0 0 1px rgba(214, 167, 74, 0.55);
+            box-shadow: 0 8px 22px rgba(22, 12, 5, 0.34), 0 0 0 1px var(--brass);
         }
         body.urdu #gb-quick-tools { right: auto; left: calc(env(safe-area-inset-left, 0px) + 12px); }
         .gb-qt-btn {
@@ -703,7 +740,7 @@
             color: #2b180e !important;
         }
         .tab-btn.active {
-            background: linear-gradient(180deg, #1f6b47 0%, #144d32 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             color: #fff7e6 !important;
             border-color: var(--brass) !important;
             box-shadow: 0 2px 6px rgba(20, 55, 36, 0.28) !important;
@@ -829,7 +866,7 @@
             height: 144px !important;
             bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
             left: calc(env(safe-area-inset-left, 0px) + 12px) !important;
-            border: 2.5px solid #4a2d1b !important;
+            border: 2.5px solid var(--gb-card-border) !important;
             border-radius: 11px !important;
             box-shadow: 0 6px 18px rgba(18, 10, 4, 0.42), 0 0 0 1.5px var(--brass) !important;
             background: #231810 !important;
@@ -848,19 +885,19 @@
            NDS NEEDS & MOHALLA HUD — Warm Parchment & Brass Craft
            ============================================================= */
         #nds-pill {
-            background: linear-gradient(180deg, #faf2e2 0%, #eee1c6 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             box-shadow: 0 6px 16px rgba(22, 12, 5, 0.32), 0 0 0 1px var(--brass) !important;
-            color: #2b1a10 !important;
+            color: var(--text-main) !important;
         }
         #nds-pill .lbl { color: #7c5c3e !important; }
         #nds-fab button {
-            background: linear-gradient(180deg, #3e2517 0%, #27160d 100%) !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
             border: 1.5px solid var(--brass) !important;
             box-shadow: 0 4px 12px rgba(18, 10, 4, 0.35) !important;
         }
         #nds-fab button.on {
-            background: linear-gradient(180deg, #1f6b47 0%, #144d32 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             border-color: var(--brass-light) !important;
             box-shadow: 0 0 0 2px rgba(214, 167, 74, 0.55) !important;
         }
@@ -869,21 +906,23 @@
             width: min(332px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
             max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 140px) - 20px) !important;
             max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 140px) - 20px) !important;
-            background: linear-gradient(180deg, #faf3e4 0%, #efe3ca 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             box-shadow: 0 14px 36px rgba(18, 10, 4, 0.42), 0 0 0 1px var(--brass) !important;
             border-radius: 14px !important;
-            color: #2a1b12 !important;
+            color: var(--text-main) !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(154, 116, 60, 0.45) transparent;
         }
         #nds-panel .bd { padding: 12px 14px !important; }
         #nds-panel .hd {
-            background: linear-gradient(180deg, #3b2416 0%, #27160d 100%) !important;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%) !important;
             border-bottom: 2px solid var(--brass) !important;
             color: #f7ebd2 !important;
             padding: 12px 15px !important;
         }
         #nds-panel .hd h3 {
-            font-family: Georgia, serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             color: var(--brass-light) !important;
         }
         #nds-panel .hd button { color: #e2cfa9 !important; }
@@ -933,13 +972,15 @@
         #selection-panel,
         #advisor-modal, #progression-modal, #tax-modal, #event-modal, #win-modal, #gameover-modal,
         .modal-card {
-            background: linear-gradient(180deg, #fbf4e6 0%, #efe2c8 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             box-shadow: 0 16px 42px rgba(18, 10, 4, 0.45), 0 0 0 1px var(--brass) !important;
             border-radius: 14px !important;
-            color: #2a1b12 !important;
+            color: var(--text-main) !important;
             overflow-x: hidden !important;
             overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(154, 116, 60, 0.45) transparent;
             box-sizing: border-box !important;
         }
         /* Keep Tile Inspector strictly between Top Bar & Bottom Build Dock, and ALWAYS below both menus! */
@@ -955,6 +996,7 @@
             max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 110px) - 22px) !important;
             max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 110px) - 22px) !important;
             padding: 0 14px 14px 14px !important;
+            contain: layout style;
             z-index: 18 !important;
         }
         body.urdu #selection-panel {
@@ -987,9 +1029,9 @@
         .modal-card h3 {
             margin: 0 -14px 12px -14px !important;
             padding: 11px 14px !important;
-            background: linear-gradient(180deg, #3c2416 0%, #27160d 100%) !important;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%) !important;
             color: var(--brass-light) !important;
-            font-family: Georgia, 'Palatino Linotype', serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             border-bottom: 2px solid var(--brass) !important;
             border-radius: 11px 11px 0 0;
             letter-spacing: 0.25px;
@@ -1035,13 +1077,13 @@
 
         /* Primary / Secondary Buttons inside panels & modals */
         .btn-primary {
-            background: linear-gradient(180deg, #21734b 0%, #155134 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             color: #fff8e8 !important;
             border: 1.5px solid var(--brass) !important;
             box-shadow: 0 2px 6px rgba(16, 48, 30, 0.28) !important;
             font-weight: 700 !important;
         }
-        .btn-primary:hover { background: linear-gradient(180deg, #288658 0%, #1a603e 100%) !important; }
+        .btn-primary:hover { background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important; filter: brightness(1.1); }
         .btn-secondary {
             background: linear-gradient(180deg, #fdf8ec 0%, #eadbc0 100%) !important;
             color: #3a2315 !important;
@@ -1110,11 +1152,11 @@
         }
         .day-banner {
             top: calc(var(--gbx-top, 62px) + 14px) !important;
-            background: linear-gradient(180deg, #3b2416 0%, #26160c 100%) !important;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%) !important;
             color: var(--brass-light) !important;
             border: 2px solid var(--brass) !important;
             border-radius: 12px !important;
-            font-family: Georgia, serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             letter-spacing: 0.4px;
             box-shadow: 0 8px 24px rgba(18, 10, 4, 0.45) !important;
         }
@@ -1167,12 +1209,12 @@
         }
         .gb-splash-arch { position: relative; z-index: 2; width: 88px; height: 88px; }
         .gb-splash-ur {
-            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
             font-size: 2.35rem; color: #f4d27c; line-height: 1.5;
             text-shadow: 0 3px 16px rgba(0, 0, 0, 0.55);
         }
         .gb-splash-en {
-            font-family: Georgia, 'Palatino Linotype', serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             font-size: 1.45rem; font-weight: 700; letter-spacing: 5px;
             text-transform: uppercase; color: #fbf2de; margin-top: 2px;
         }
@@ -1204,13 +1246,13 @@
             padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
             box-sizing: border-box;
             background:
-                url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201440%20360%22%20preserveAspectRatio%3D%22xMidYMax%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22sun%22%20cx%3D%2250%25%22%20cy%3D%2246%25%22%20r%3D%2236%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff4c4%22%20stop-opacity%3D%220.72%22%2F%3E%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23f2a949%22%20stop-opacity%3D%220.28%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23f2a949%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22canal%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2319425c%22%2F%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23e3a652%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23163952%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%22720%22%20cy%3D%22185%22%20r%3D%22210%22%20fill%3D%22url(%23sun)%22%2F%3E%3Cg%20opacity%3D%220.72%22%3E%3Cpolygon%20points%3D%22210%2C72%20222%2C60%20234%2C72%20222%2C86%22%20fill%3D%22%23d94532%22%20stroke%3D%22%23f8e6b8%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M222%2086%20Q216%20105%20228%20122%22%20stroke%3D%22%23f8e6b8%22%20stroke-opacity%3D%220.45%22%20fill%3D%22none%22%2F%3E%3Cpolygon%20points%3D%221180%2C62%201190%2C52%201200%2C62%201190%2C74%22%20fill%3D%22%23e8b838%22%20stroke%3D%22%23fff4d0%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M1190%2074%20Q1196%2092%201185%20110%22%20stroke%3D%22%23f8e6b8%22%20stroke-opacity%3D%220.45%22%20fill%3D%22none%22%2F%3E%3Cpolygon%20points%3D%221030%2C96%201038%2C88%201046%2C96%201038%2C106%22%20fill%3D%22%23238c7e%22%20stroke%3D%22%23f8e6b8%22%20stroke-width%3D%220.9%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M0%20360%20L0%20248%20Q160%20212%20340%20238%20T720%20222%20T1120%20236%20T1440%20218%20L1440%20360%20Z%22%20fill%3D%22%234c261c%22%20fill-opacity%3D%220.48%22%2F%3E%3Cpath%20d%3D%22M0%20360%20L0%20268%20Q220%20250%20480%20264%20T980%20258%20T1440%20266%20L1440%20360%20Z%22%20fill%3D%22%23361a11%22%20fill-opacity%3D%220.65%22%2F%3E%3Cpath%20d%3D%22M118%20286%20L124%20192%20L134%20192%20L140%20286%20Z%22%20fill%3D%22%2329140c%22%20fill-opacity%3D%220.82%22%2F%3E%3Cpath%20d%3D%22M90%20286%20L102%20262%20L156%20262%20L168%20286%20Z%22%20fill%3D%22%2329140c%22%20fill-opacity%3D%220.82%22%2F%3E%3Cpath%20d%3D%22M129%20190%20Q142%20174%20158%20172%20T196%20154%22%20stroke%3D%22%23f6ddb0%22%20stroke-opacity%3D%220.28%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%22235%22%20y%3D%22246%22%20width%3D%2254%22%20height%3D%2242%22%20fill%3D%22%2324130b%22%20fill-opacity%3D%220.84%22%2F%3E%3Cpath%20d%3D%22M242%20246%20Q262%20212%20282%20246%20Z%22%20fill%3D%22%231b5e63%22%20fill-opacity%3D%220.88%22%2F%3E%3Crect%20x%3D%22261%22%20y%3D%22210%22%20width%3D%222%22%20height%3D%2212%22%20fill%3D%22%23e5b84b%22%2F%3E%3Crect%20x%3D%22228%22%20y%3D%22232%22%20width%3D%226%22%20height%3D%2256%22%20fill%3D%22%2324130b%22%20fill-opacity%3D%220.84%22%2F%3E%3Crect%20x%3D%22290%22%20y%3D%22232%22%20width%3D%226%22%20height%3D%2256%22%20fill%3D%22%2324130b%22%20fill-opacity%3D%220.84%22%2F%3E%3Cpath%20d%3D%22M352%20288%20Q358%20248%20364%20218%22%20stroke%3D%22%2322120a%22%20stroke-width%3D%225%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M364%20218%20Q340%20210%20326%20224%20M364%20218%20Q386%20208%20400%20222%20M364%20218%20Q350%20198%20334%20204%20M364%20218%20Q380%20196%20394%20202%22%20stroke%3D%22%231e2210%22%20stroke-width%3D%223.2%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M405%20288%20L405%20256%20L438%20238%20L472%20256%20L472%20288%20Z%22%20fill%3D%22%2326140b%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%22496%22%20cy%3D%22248%22%20r%3D%2224%22%20fill%3D%22%231f180c%22%20fill-opacity%3D%220.82%22%2F%3E%3Crect%20x%3D%22492%22%20y%3D%22264%22%20width%3D%227%22%20height%3D%2226%22%20fill%3D%22%231f180c%22%2F%3E%3Crect%20x%3D%22618%22%20y%3D%22226%22%20width%3D%22204%22%20height%3D%2268%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.88%22%2F%3E%3Cpath%20d%3D%22M674%20226%20Q720%20148%20766%20226%20Z%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.88%22%2F%3E%3Cpath%20d%3D%22M636%20226%20Q658%20184%20680%20226%20Z%20M760%20226%20Q782%20184%20804%20226%20Z%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.86%22%2F%3E%3Crect%20x%3D%22718%22%20y%3D%22142%22%20width%3D%224%22%20height%3D%2222%22%20fill%3D%22%23e5b84b%22%2F%3E%3Crect%20x%3D%22598%22%20y%3D%22164%22%20width%3D%2214%22%20height%3D%22130%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.88%22%2F%3E%3Cpath%20d%3D%22M595%20164%20L605%20142%20L615%20164%20Z%22%20fill%3D%22%231f1009%22%2F%3E%3Crect%20x%3D%22828%22%20y%3D%22164%22%20width%3D%2214%22%20height%3D%22130%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.88%22%2F%3E%3Cpath%20d%3D%22M825%20164%20L835%20142%20L845%20164%20Z%22%20fill%3D%22%231f1009%22%2F%3E%3Crect%20x%3D%22698%22%20y%3D%22256%22%20width%3D%2212%22%20height%3D%2218%22%20rx%3D%226%22%20fill%3D%22%23f2be5c%22%20fill-opacity%3D%220.45%22%2F%3E%3Crect%20x%3D%22730%22%20y%3D%22256%22%20width%3D%2212%22%20height%3D%2218%22%20rx%3D%226%22%20fill%3D%22%23f2be5c%22%20fill-opacity%3D%220.45%22%2F%3E%3Crect%20x%3D%22964%22%20y%3D%22218%22%20width%3D%2296%22%20height%3D%2272%22%20fill%3D%22%2324130a%22%20fill-opacity%3D%220.86%22%2F%3E%3Crect%20x%3D%22996%22%20y%3D%22200%22%20width%3D%2232%22%20height%3D%2218%22%20fill%3D%22%2324130a%22%20fill-opacity%3D%220.86%22%2F%3E%3Cpath%20d%3D%22M998%20200%20Q1012%20180%201026%20200%20Z%22%20fill%3D%22%2324130a%22%2F%3E%3Crect%20x%3D%22984%22%20y%3D%22242%22%20width%3D%2210%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2be5c%22%20fill-opacity%3D%220.42%22%2F%3E%3Crect%20x%3D%221030%22%20y%3D%22242%22%20width%3D%2210%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2be5c%22%20fill-opacity%3D%220.42%22%2F%3E%3Ccircle%20cx%3D%221126%22%20cy%3D%22240%22%20r%3D%2230%22%20fill%3D%22%231e170b%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%221154%22%20cy%3D%22248%22%20r%3D%2222%22%20fill%3D%22%231e170b%22%20fill-opacity%3D%220.84%22%2F%3E%3Crect%20x%3D%221132%22%20y%3D%22264%22%20width%3D%229%22%20height%3D%2230%22%20fill%3D%22%231e170b%22%2F%3E%3Cpath%20d%3D%22M1262%20288%20Q1254%20248%201246%20214%22%20stroke%3D%22%2322120a%22%20stroke-width%3D%225%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M1246%20214%20Q1222%20206%201210%20220%20M1246%20214%20Q1268%20204%201284%20218%20M1246%20214%20Q1232%20194%201218%20200%20M1246%20214%20Q1264%20192%201278%20198%22%20stroke%3D%22%231e2210%22%20stroke-width%3D%223.2%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M0%20360%20L0%20286%20Q360%20274%20720%20288%20T1440%20280%20L1440%20360%20Z%22%20fill%3D%22%231c0f08%22%20fill-opacity%3D%220.94%22%2F%3E%3Cpath%20d%3D%22M240%20360%20Q580%20318%20720%20316%20T1220%20360%20Z%22%20fill%3D%22url(%23canal)%22%20fill-opacity%3D%220.52%22%2F%3E%3Cpath%20d%3D%22M620%20330%20L820%20330%20M660%20342%20L780%20342%22%20stroke%3D%22%23ffe7a8%22%20stroke-opacity%3D%220.38%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") no-repeat bottom center / 100% auto,
+                url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201440%20360%22%20preserveAspectRatio%3D%22xMidYMax%20slice%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22sun%22%20cx%3D%2250%25%22%20cy%3D%2246%25%22%20r%3D%2236%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff4c4%22%20stop-opacity%3D%220.72%22%2F%3E%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23f2a949%22%20stop-opacity%3D%220.28%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23f2a949%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22canal%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2319425c%22%2F%3E%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23e3a652%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23163952%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%22720%22%20cy%3D%22185%22%20r%3D%22210%22%20fill%3D%22url(%23sun)%22%2F%3E%3Cg%20opacity%3D%220.72%22%3E%3Cpolygon%20points%3D%22210%2C72%20222%2C60%20234%2C72%20222%2C86%22%20fill%3D%22%23d94532%22%20stroke%3D%22%23f8e6b8%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M222%2086%20Q216%20105%20228%20122%22%20stroke%3D%22%23f8e6b8%22%20stroke-opacity%3D%220.45%22%20fill%3D%22none%22%2F%3E%3Cpolygon%20points%3D%221180%2C62%201190%2C52%201200%2C62%201190%2C74%22%20fill%3D%22%23e8b838%22%20stroke%3D%22%23fff4d0%22%20stroke-width%3D%221%22%2F%3E%3Cpath%20d%3D%22M1190%2074%20Q1196%2092%201185%20110%22%20stroke%3D%22%23f8e6b8%22%20stroke-opacity%3D%220.45%22%20fill%3D%22none%22%2F%3E%3Cpolygon%20points%3D%221030%2C96%201038%2C88%201046%2C96%201038%2C106%22%20fill%3D%22%23238c7e%22%20stroke%3D%22%23f8e6b8%22%20stroke-width%3D%220.9%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M0%20360%20L0%20248%20Q160%20212%20340%20238%20T720%20222%20T1120%20236%20T1440%20218%20L1440%20360%20Z%22%20fill%3D%22%234c261c%22%20fill-opacity%3D%220.48%22%2F%3E%3Cpath%20d%3D%22M0%20360%20L0%20268%20Q220%20250%20480%20264%20T980%20258%20T1440%20266%20L1440%20360%20Z%22%20fill%3D%22%23361a11%22%20fill-opacity%3D%220.65%22%2F%3E%3Cpath%20d%3D%22M118%20286%20L124%20192%20L134%20192%20L140%20286%20Z%22%20fill%3D%22%2329140c%22%20fill-opacity%3D%220.82%22%2F%3E%3Cpath%20d%3D%22M90%20286%20L102%20262%20L156%20262%20L168%20286%20Z%22%20fill%3D%22%2329140c%22%20fill-opacity%3D%220.82%22%2F%3E%3Cpath%20d%3D%22M129%20190%20Q142%20174%20158%20172%20T196%20154%22%20stroke%3D%22%23f6ddb0%22%20stroke-opacity%3D%220.28%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%3Crect%20x%3D%22235%22%20y%3D%22246%22%20width%3D%2254%22%20height%3D%2242%22%20fill%3D%22%2324130b%22%20fill-opacity%3D%220.84%22%2F%3E%3Cpath%20d%3D%22M242%20246%20Q262%20212%20282%20246%20Z%22%20fill%3D%22%231b5e63%22%20fill-opacity%3D%220.88%22%2F%3E%3Crect%20x%3D%22261%22%20y%3D%22210%22%20width%3D%222%22%20height%3D%2212%22%20fill%3D%22%23e5b84b%22%2F%3E%3Crect%20x%3D%22228%22%20y%3D%22232%22%20width%3D%226%22%20height%3D%2256%22%20fill%3D%22%2324130b%22%20fill-opacity%3D%220.84%22%2F%3E%3Crect%20x%3D%22290%22%20y%3D%22232%22%20width%3D%226%22%20height%3D%2256%22%20fill%3D%22%2324130b%22%20fill-opacity%3D%220.84%22%2F%3E%3Cpath%20d%3D%22M352%20288%20Q358%20248%20364%20218%22%20stroke%3D%22%2322120a%22%20stroke-width%3D%225%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M364%20218%20Q340%20210%20326%20224%20M364%20218%20Q386%20208%20400%20222%20M364%20218%20Q350%20198%20334%20204%20M364%20218%20Q380%20196%20394%20202%22%20stroke%3D%22%231e2210%22%20stroke-width%3D%223.2%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M405%20288%20L405%20256%20L438%20238%20L472%20256%20L472%20288%20Z%22%20fill%3D%22%2326140b%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%22496%22%20cy%3D%22248%22%20r%3D%2224%22%20fill%3D%22%231f180c%22%20fill-opacity%3D%220.82%22%2F%3E%3Crect%20x%3D%22492%22%20y%3D%22264%22%20width%3D%227%22%20height%3D%2226%22%20fill%3D%22%231f180c%22%2F%3E%3Crect%20x%3D%22618%22%20y%3D%22226%22%20width%3D%22204%22%20height%3D%2268%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.88%22%2F%3E%3Cpath%20d%3D%22M674%20226%20Q720%20148%20766%20226%20Z%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.88%22%2F%3E%3Cpath%20d%3D%22M636%20226%20Q658%20184%20680%20226%20Z%20M760%20226%20Q782%20184%20804%20226%20Z%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.86%22%2F%3E%3Crect%20x%3D%22718%22%20y%3D%22142%22%20width%3D%224%22%20height%3D%2222%22%20fill%3D%22%23e5b84b%22%2F%3E%3Crect%20x%3D%22598%22%20y%3D%22164%22%20width%3D%2214%22%20height%3D%22130%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.88%22%2F%3E%3Cpath%20d%3D%22M595%20164%20L605%20142%20L615%20164%20Z%22%20fill%3D%22%231f1009%22%2F%3E%3Crect%20x%3D%22828%22%20y%3D%22164%22%20width%3D%2214%22%20height%3D%22130%22%20fill%3D%22%231f1009%22%20fill-opacity%3D%220.88%22%2F%3E%3Cpath%20d%3D%22M825%20164%20L835%20142%20L845%20164%20Z%22%20fill%3D%22%231f1009%22%2F%3E%3Crect%20x%3D%22698%22%20y%3D%22256%22%20width%3D%2212%22%20height%3D%2218%22%20rx%3D%226%22%20fill%3D%22%23f2be5c%22%20fill-opacity%3D%220.45%22%2F%3E%3Crect%20x%3D%22730%22%20y%3D%22256%22%20width%3D%2212%22%20height%3D%2218%22%20rx%3D%226%22%20fill%3D%22%23f2be5c%22%20fill-opacity%3D%220.45%22%2F%3E%3Crect%20x%3D%22964%22%20y%3D%22218%22%20width%3D%2296%22%20height%3D%2272%22%20fill%3D%22%2324130a%22%20fill-opacity%3D%220.86%22%2F%3E%3Crect%20x%3D%22996%22%20y%3D%22200%22%20width%3D%2232%22%20height%3D%2218%22%20fill%3D%22%2324130a%22%20fill-opacity%3D%220.86%22%2F%3E%3Cpath%20d%3D%22M998%20200%20Q1012%20180%201026%20200%20Z%22%20fill%3D%22%2324130a%22%2F%3E%3Crect%20x%3D%22984%22%20y%3D%22242%22%20width%3D%2210%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2be5c%22%20fill-opacity%3D%220.42%22%2F%3E%3Crect%20x%3D%221030%22%20y%3D%22242%22%20width%3D%2210%22%20height%3D%2214%22%20rx%3D%224%22%20fill%3D%22%23f2be5c%22%20fill-opacity%3D%220.42%22%2F%3E%3Ccircle%20cx%3D%221126%22%20cy%3D%22240%22%20r%3D%2230%22%20fill%3D%22%231e170b%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%221154%22%20cy%3D%22248%22%20r%3D%2222%22%20fill%3D%22%231e170b%22%20fill-opacity%3D%220.84%22%2F%3E%3Crect%20x%3D%221132%22%20y%3D%22264%22%20width%3D%229%22%20height%3D%2230%22%20fill%3D%22%231e170b%22%2F%3E%3Cpath%20d%3D%22M1262%20288%20Q1254%20248%201246%20214%22%20stroke%3D%22%2322120a%22%20stroke-width%3D%225%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M1246%20214%20Q1222%20206%201210%20220%20M1246%20214%20Q1268%20204%201284%20218%20M1246%20214%20Q1232%20194%201218%20200%20M1246%20214%20Q1264%20192%201278%20198%22%20stroke%3D%22%231e2210%22%20stroke-width%3D%223.2%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M0%20360%20L0%20286%20Q360%20274%20720%20288%20T1440%20280%20L1440%20360%20Z%22%20fill%3D%22%231c0f08%22%20fill-opacity%3D%220.94%22%2F%3E%3Cpath%20d%3D%22M240%20360%20Q580%20318%20720%20316%20T1220%20360%20Z%22%20fill%3D%22url(%23canal)%22%20fill-opacity%3D%220.52%22%2F%3E%3Cpath%20d%3D%22M620%20330%20L820%20330%20M660%20342%20L780%20342%22%20stroke%3D%22%23ffe7a8%22%20stroke-opacity%3D%220.38%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") no-repeat bottom center / max(100%, 840px) auto,
                 radial-gradient(circle at 50% 24%, rgba(255, 224, 145, 0.58) 0%, rgba(214, 122, 48, 0.36) 38%, rgba(24, 42, 62, 0.88) 100%),
                 linear-gradient(180deg, #142b42 0%, #5c3324 34%, #cc7b34 66%, #e7b564 86%, #1c0f08 100%) !important;
         }
         .landing-content {
-            background: linear-gradient(180deg, #fcf5e7 0%, #f0e2c6 100%) !important;
-            border: 3px solid #3c2214 !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 3px solid var(--gb-card-border) !important;
             border-radius: 22px !important;
             padding: clamp(16px, 3vh, 30px) clamp(16px, 4vw, 38px) clamp(14px, 2.5vh, 24px) !important;
             width: min(520px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
@@ -1283,7 +1325,7 @@
             background: linear-gradient(90deg, transparent, var(--brass), transparent);
         }
         .landing-title {
-            font-family: Georgia, 'Palatino Linotype', serif !important;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif !important;
             font-size: clamp(1.5rem, min(7.2vw, 4.6vh), 2.45rem) !important;
             line-height: 1.08 !important;
             color: #164f33 !important;
@@ -1295,7 +1337,7 @@
             line-height: 1.35 !important;
         }
         .landing-urdu-crest {
-            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
             font-size: clamp(1rem, min(4.8vw, 2.7vh), 1.45rem);
             color: #9e472d;
             margin: 0 0 clamp(3px, 0.8vh, 8px) 0;
@@ -1332,13 +1374,14 @@
             box-shadow: 0 6px 16px rgba(32, 18, 8, 0.2) !important;
         }
         .landing-btn-primary {
-            background: linear-gradient(180deg, #1f6b47 0%, #144c31 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             color: #fff8e8 !important;
             border: 1.5px solid var(--brass) !important;
             box-shadow: 0 5px 14px rgba(16, 52, 34, 0.35), inset 0 1px 0 rgba(255, 238, 185, 0.25) !important;
         }
         .landing-btn-primary:hover {
-            background: linear-gradient(180deg, #277d54 0%, #195d3d 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
+            filter: brightness(1.1);
             color: #ffffff !important;
             border-color: var(--brass-light) !important;
         }
@@ -1403,12 +1446,14 @@
             max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 110px) - 20px) !important;
             max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 110px) - 20px) !important;
             overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(154, 116, 60, 0.45) transparent;
             z-index: 28 !important;
-            background: linear-gradient(180deg, #fbf4e6 0%, #efe2c8 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             border-radius: 14px !important;
             box-shadow: 0 12px 30px rgba(18, 10, 4, 0.38), 0 0 0 1px var(--brass) !important;
-            color: #2a1b12 !important;
+            color: var(--text-main) !important;
             box-sizing: border-box !important;
         }
         #gbx-ach-modal {
@@ -1416,17 +1461,19 @@
             max-height: calc(100vh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
             max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
             overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(154, 116, 60, 0.45) transparent;
             z-index: 120 !important;
-            background: linear-gradient(180deg, #fbf4e6 0%, #efe2c8 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             border-radius: 14px !important;
             box-shadow: 0 16px 42px rgba(18, 10, 4, 0.45), 0 0 0 1px var(--brass) !important;
-            color: #2a1b12 !important;
+            color: var(--text-main) !important;
             box-sizing: border-box !important;
         }
         #gbx-ach-modal h2 {
-            font-family: Georgia, 'Palatino Linotype', serif;
-            color: #2a1b12;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+            color: var(--text-main);
         }
 
         /* In-Game Settings Modal (#gb-settings-modal) */
@@ -1456,9 +1503,9 @@
             gap: 10px;
             margin: -18px -20px 12px -20px;
             padding: 12px 18px;
-            background: linear-gradient(180deg, #3c2416 0%, #27160d 100%);
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%);
             color: var(--brass-light);
-            font-family: Georgia, 'Palatino Linotype', serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             font-weight: 700;
             font-size: 1.02rem;
             border-bottom: 2px solid var(--brass);
@@ -1626,8 +1673,16 @@
             .tool-btn { width: 68px !important; height: 76px !important; }
             .tb-thumb { width: 36px; height: 32px; }
             .tb-thumb img { max-width: 36px; max-height: 32px; }
+            .landing-content { box-shadow: 0 10px 24px rgba(10, 6, 2, 0.5) !important; }
+            .modal-card { box-shadow: 0 8px 20px rgba(18, 10, 4, 0.36) !important; }
         }
         /* Phone HUD clearance: keep NDS pill/fab, inspector, toolbar & onboarding clear of each other */
+        html.gbx-phone .landing-content {
+            box-shadow: 0 10px 24px rgba(10, 6, 2, 0.5) !important;
+        }
+        html.gbx-phone .modal-card {
+            box-shadow: 0 8px 20px rgba(18, 10, 4, 0.36) !important;
+        }
         html.gbx-phone #top-bar {
             height: auto !important;
             padding: calc(env(safe-area-inset-top, 0px) + 4px) max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px)) !important;
@@ -1784,68 +1839,130 @@
             #nds-pill { min-height: 40px !important; box-sizing: border-box !important; }
             .close-btn, #nds-panel .hd button { min-width: 40px !important; min-height: 40px !important; display: inline-flex; align-items: center; justify-content: center; }
         }
+        @media (prefers-reduced-motion: reduce) {
+            .gb-splash-shamsa,
+            .gb-splash-medallion { animation: none !important; }
+            .gb-splash-bar i { animation: none !important; width: 100%; }
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+            }
+            #top-bar .btn:hover,
+            .build-handle-btn:hover,
+            .gb-qt-btn:hover,
+            .tool-btn:hover:not(.locked),
+            .tool-btn.active,
+            .landing-btn:hover {
+                transform: none !important;
+            }
+        }
     
     </style>
     <style id="gb-style-css">
 
-        body.gb-style-mughal_royal { background: #d4bf92 !important; }
-        body.gb-style-mughal_pahari { background: #e2d2ae !important; }
-        body.gb-style-watercolor_ink { background: #f6f0e2 !important; }
-        body.gb-style-watercolor_wet { background: #eae0cc !important; }
+        body.gb-style-mughal_royal {
+            background: #d4bf92 !important;
+            --primary: #1c3f73; --primary-dark: #122b52;
+            --brass: #e2b64c; --brass-light: #f5d782;
+            --wood-dark: #0f1e36; --wood-mid: #152847; --wood-light: #1e3a66;
+            --chuna: #f9f1de; --chuna-deep: #ebdcba; --chuna-border: #c9b58a;
+            --kashi: #1b6340;
+            --gb-topbar-top: #1e3a66; --gb-topbar-mid: #152847; --gb-topbar-bot: #0f1e36;
+            --gb-btn-top: #26487a; --gb-btn-bot: #162b4d;
+            --gb-card-top: #f9f1de; --gb-card-bot: #ebdcba; --gb-card-border: #1b345c;
+        }
+        body.gb-style-mughal_pahari {
+            background: #e2d2ae !important;
+            --primary: #9e3729; --primary-dark: #73251a;
+            --brass: #d4a24a; --brass-light: #efd084;
+            --wood-dark: #31130d; --wood-mid: #441d15; --wood-light: #5c281e;
+            --chuna: #f8edd6; --chuna-deep: #ead8b6; --chuna-border: #caa882;
+            --kashi: #3d6b52;
+            --gb-topbar-top: #5c281e; --gb-topbar-mid: #441d15; --gb-topbar-bot: #31130d;
+            --gb-btn-top: #6e3124; --gb-btn-bot: #471d15;
+            --gb-card-top: #f8edd6; --gb-card-bot: #ead8b6; --gb-card-border: #542319;
+        }
+        body.gb-style-watercolor_ink {
+            background: #f6f0e2 !important;
+            --primary: #2e6577; --primary-dark: #1f4856;
+            --brass: #c99a4b; --brass-light: #e6c37d;
+            --wood-dark: #201a15; --wood-mid: #2c241d; --wood-light: #3b3026;
+            --chuna: #fdfaf2; --chuna-deep: #f1ead9; --chuna-border: #cbbca4;
+            --kashi: #4b7d5e;
+            --gb-topbar-top: #3b3026; --gb-topbar-mid: #2c241d; --gb-topbar-bot: #201a15;
+            --gb-btn-top: #4c3e32; --gb-btn-bot: #30271f;
+            --gb-card-top: #fdfaf2; --gb-card-bot: #f1ead9; --gb-card-border: #4a3b2c;
+        }
+        body.gb-style-watercolor_wet {
+            background: #eae0cc !important;
+            --primary: #285b6a; --primary-dark: #1b414d;
+            --brass: #c49a56; --brass-light: #e3c485;
+            --wood-dark: #152330; --wood-mid: #1d2f3f; --wood-light: #283f52;
+            --chuna: #f6efe2; --chuna-deep: #e8dcc7; --chuna-border: #bfb29b;
+            --kashi: #3c6958;
+            --gb-topbar-top: #283f52; --gb-topbar-mid: #1d2f3f; --gb-topbar-bot: #152330;
+            --gb-btn-top: #334e66; --gb-btn-bot: #1f3344;
+            --gb-card-top: #f6efe2; --gb-card-bot: #e8dcc7; --gb-card-border: #243b4d;
+        }
 
         #gb-style-btn { position: relative; min-width: 32px; }
         #gb-style-btn.active {
-            border-color: #edd085 !important;
+            border-color: var(--brass-light, #edd085) !important;
             box-shadow: 0 0 0 1px rgba(237, 208, 133, 0.55) !important;
         }
         #gb-style-menu {
             position: fixed;
             top: calc(var(--gbx-top, 62px) + 8px);
-            left: 14px;
+            left: max(14px, env(safe-area-inset-left, 0px));
             width: 304px;
-            max-width: calc(100vw - 28px);
-            max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px);
-            max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px);
+            max-width: calc(100vw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+            max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
             overflow-y: auto;
             overflow-x: hidden;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            contain: layout style;
             box-sizing: border-box;
-            background: linear-gradient(180deg, #fbf4e6 0%, #efe2c8 100%);
-            border: 2px solid #4e311d;
+            background: linear-gradient(180deg, var(--gb-card-top, #fbf4e6) 0%, var(--gb-card-bot, #efe2c8) 100%);
+            border: 2px solid var(--gb-card-border, #4e311d);
             border-radius: 14px;
-            box-shadow: 0 14px 36px rgba(18, 10, 4, 0.45), 0 0 0 1px #d6a74a;
+            box-shadow: 0 14px 36px rgba(18, 10, 4, 0.45), 0 0 0 1px var(--brass, #d6a74a);
             z-index: 50;
             display: none;
-            color: #2a1b12;
+            color: var(--text-main, #2a1b12);
         }
+        #gb-style-menu::-webkit-scrollbar { display: none; }
         body.urdu #gb-style-menu {
             left: auto;
-            right: 14px;
-            max-height: calc(100vh - var(--gbx-top, 62px) - 308px);
-            max-height: calc(100dvh - var(--gbx-top, 62px) - 308px);
+            right: max(14px, env(safe-area-inset-right, 0px));
+            max-height: calc(100vh - var(--gbx-top, 62px) - 308px - env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--gbx-top, 62px) - 308px - env(safe-area-inset-bottom, 0px));
         }
         html.gbx-phone body.urdu #gb-style-menu {
-            left: 14px;
+            left: max(14px, env(safe-area-inset-left, 0px));
             right: auto;
-            max-height: calc(100vh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px);
-            max-height: calc(100dvh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px);
+            max-height: calc(100vh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px - env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px - env(safe-area-inset-bottom, 0px));
         }
         @media (max-height: 680px) {
             body.urdu #gb-style-menu {
-                left: 14px;
+                left: max(14px, env(safe-area-inset-left, 0px));
                 right: auto;
-                max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px);
-                max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px);
+                max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
+                max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
             }
         }
         #gb-style-menu.open { display: block; }
         .gb-sm-hdr {
-            background: linear-gradient(180deg, #3c2416 0%, #26160c 100%);
-            color: #edd085;
+            background: linear-gradient(180deg, var(--gb-topbar-top, #3c2416) 0%, var(--gb-topbar-bot, #26160c) 100%);
+            color: var(--brass-light, #edd085);
             padding: 9px 13px;
             font-family: Georgia, 'Palatino Linotype', serif;
             font-weight: 700;
             font-size: 0.9rem;
-            border-bottom: 2px solid #d6a74a;
+            border-bottom: 2px solid var(--brass, #d6a74a);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -1858,18 +1975,18 @@
             width: 100%;
             text-align: left;
             background: rgba(255, 252, 244, 0.86);
-            border: 1.5px solid #d3be97;
+            border: 1.5px solid var(--chuna-border, #d3be97);
             border-radius: 10px;
             padding: 8px 10px;
             cursor: pointer;
             transition: all 0.15s;
-            color: #2a1b12;
+            color: var(--text-main, #2a1b12);
         }
         body.urdu .gb-sm-item { text-align: right; }
-        .gb-sm-item:hover { background: #fffdf8; border-color: #1b6340; }
+        .gb-sm-item:hover { background: #fffdf8; border-color: var(--primary, #1b6340); }
         .gb-sm-item.active {
             background: linear-gradient(180deg, #e8f4ec 0%, #d8ecde 100%);
-            border-color: #1b6340;
+            border-color: var(--primary, #1b6340);
             box-shadow: inset 0 0 0 1px rgba(27, 99, 64, 0.25);
         }
         .gb-sm-swatch {
@@ -1878,12 +1995,12 @@
             width: 28px; height: 28px;
             border-radius: 7px;
             overflow: hidden;
-            border: 1.5px solid #593924;
+            border: 1.5px solid var(--gb-card-border, #593924);
             flex-shrink: 0;
         }
         .gb-sm-meta { display: flex; flex-direction: column; min-width: 0; }
-        .gb-sm-title { font-weight: 700; font-size: 0.82rem; color: #24150c; line-height: 1.25; }
-        .gb-sm-desc { font-size: 0.69rem; color: #6c5643; line-height: 1.25; margin-top: 2px; }
+        .gb-sm-title { font-weight: 700; font-size: 0.82rem; color: var(--text-main, #24150c); line-height: 1.25; }
+        .gb-sm-desc { font-size: 0.69rem; color: var(--text-muted, #6c5643); line-height: 1.25; margin-top: 2px; }
     
     </style>
 </head>
@@ -17593,15 +17710,42 @@ const GBTheme = (function () {
             --bg-glass: rgba(247, 239, 224, 0.96);
             --text-main: #2a1b12;
             --text-muted: #6e5947;
+            --gb-topbar-top: #3c2416;
+            --gb-topbar-mid: #2a180e;
+            --gb-topbar-bot: #1f1109;
+            --gb-btn-top: #4b2f1e;
+            --gb-btn-bot: #331e12;
+            --gb-card-top: #fcf5e7;
+            --gb-card-bot: #f0e2c6;
+            --gb-card-border: #3c2214;
+        }
+
+        html, body {
+            overscroll-behavior: none;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            color-scheme: light;
         }
 
         body {
-            font-family: 'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Trebuchet MS', system-ui, sans-serif;
             background: #2b2116;
             color: var(--text-main);
         }
         body.urdu {
-            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
+        }
+
+        /* Cross-platform tap, touch & keyboard focus ergonomics */
+        #top-bar, #toolbar, .btn, .tool-btn, .tab-btn, .view-btn,
+        .landing-btn, .gb-lp-style-pill, #gb-lp-music, #nds-pill, #nds-fab button,
+        .gb-qt-btn, .build-handle-btn, #gb-build-mode-btn {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        :focus-visible {
+            outline: 2px solid var(--brass-light);
+            outline-offset: 2px;
         }
 
         /* =============================================================
@@ -17609,12 +17753,13 @@ const GBTheme = (function () {
            ============================================================= */
         #top-bar {
             height: calc(62px + env(safe-area-inset-top, 0px)) !important;
-            background: linear-gradient(180deg, #3c2416 0%, #2a180e 86%, #1f1109 100%) !important;
-            border-bottom: 1px solid #1a0f08 !important;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-mid) 86%, var(--gb-topbar-bot) 100%) !important;
+            border-bottom: 1px solid var(--gb-topbar-bot) !important;
             box-shadow: 0 4px 18px rgba(18, 10, 4, 0.42), inset 0 1px 0 rgba(237, 208, 133, 0.18) !important;
             padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px)) !important;
             color: #f7ecd6;
             overflow: visible !important;
+            contain: layout style;
             z-index: 45 !important;
         }
         #top-bar::after {
@@ -17638,7 +17783,7 @@ const GBTheme = (function () {
 
         /* Heritage Brand Crest */
         .game-title {
-            font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif !important;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif !important;
             font-size: 1.12rem !important;
             font-weight: 700 !important;
             color: var(--brass-light) !important;
@@ -17651,7 +17796,7 @@ const GBTheme = (function () {
         }
         .game-title::after {
             content: 'گاؤں بناؤ';
-            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
             font-size: 0.84rem;
             font-weight: 400;
             color: #c9b28a;
@@ -17700,23 +17845,24 @@ const GBTheme = (function () {
             font-size: 0.82rem !important;
             font-weight: 600 !important;
             border: 1px solid rgba(214, 167, 74, 0.36) !important;
-            background: linear-gradient(180deg, #4b2f1e 0%, #331e12 100%) !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
             color: #f6ead4 !important;
             box-shadow: 0 1px 3px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255, 232, 180, 0.14) !important;
-            transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease !important;
+            transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, filter 0.14s ease !important;
             line-height: 1.15;
             min-height: 30px;
             display: inline-flex; align-items: center; justify-content: center;
         }
         #top-bar .btn:hover {
             border-color: var(--brass-light) !important;
-            background: linear-gradient(180deg, #5c3a25 0%, #3f2617 100%) !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
+            filter: brightness(1.16);
             transform: translateY(-1px);
         }
         #top-bar .btn:active { transform: translateY(0); }
         #top-bar #lang-btn {
-            background: linear-gradient(180deg, #1f6b47 0%, #154e33 100%) !important;
-            border-color: rgba(214, 167, 74, 0.55) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
+            border-color: var(--brass) !important;
             color: #fff6e0 !important;
             padding: 4px 10px !important;
         }
@@ -17727,18 +17873,19 @@ const GBTheme = (function () {
             font-size: 0.76rem !important;
         }
         #top-bar .speed-btn.active {
-            background: linear-gradient(180deg, #257a50 0%, #185738 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             border-color: var(--brass-light) !important;
             color: #fff9ec !important;
             box-shadow: 0 0 0 1px rgba(237, 208, 133, 0.45), 0 2px 6px rgba(0,0,0,0.35) !important;
         }
         #top-bar .btn-accent {
-            background: linear-gradient(180deg, #59361e 0%, #3b2212 100%) !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
             border-color: rgba(214, 167, 74, 0.45) !important;
         }
         #top-bar .btn-accent:hover {
-            background: linear-gradient(180deg, #744625 0%, #523018 100%) !important;
-            border-color: #f5d887 !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
+            filter: brightness(1.18);
+            border-color: var(--brass-light) !important;
         }
         #global-upgrade-all-btn {
             background: linear-gradient(180deg, #d89a2c 0%, #a96f16 100%) !important;
@@ -17775,17 +17922,23 @@ const GBTheme = (function () {
             left: calc(50% - 36px) !important;
             max-height: min(244px, calc(100vh - var(--gbx-top, 62px) - 80px)) !important;
             max-height: min(244px, calc(100dvh - var(--gbx-top, 62px) - 80px)) !important;
-            background: linear-gradient(180deg, rgba(249, 242, 227, 0.96) 0%, rgba(239, 226, 201, 0.96) 100%) !important;
-            border: 2px solid #593924 !important;
-            border-top: 3px solid #3c2416 !important;
+            background: linear-gradient(180deg, var(--chuna) 0%, var(--chuna-deep) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
+            border-top: 3px solid var(--gb-topbar-top) !important;
             border-radius: 13px !important;
-            box-shadow: 0 8px 24px rgba(22, 12, 5, 0.32), inset 0 1px 0 rgba(255, 252, 244, 0.9), 0 0 0 1px rgba(214, 167, 74, 0.55) !important;
+            box-shadow: 0 8px 24px rgba(22, 12, 5, 0.32), inset 0 1px 0 rgba(255, 252, 244, 0.9), 0 0 0 1px var(--brass) !important;
             padding: 6px 10px 7px 10px !important;
             gap: 5px !important;
+            contain: layout style;
             z-index: 35 !important;
             box-sizing: border-box !important;
         }
-        #toolbar-build { justify-content: flex-start !important; }
+        #toolbar-build {
+            justify-content: flex-start !important;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        #toolbar-build::-webkit-scrollbar { display: none; }
         #toolbar::before {
             content: '';
             position: absolute; top: 0; left: 10px; right: 10px; height: 4px;
@@ -17797,19 +17950,20 @@ const GBTheme = (function () {
 
         /* Collapsed Handle Button */
         .build-handle-btn {
-            background: linear-gradient(180deg, #1f6b47 0%, #154e33 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             color: #fff8e7 !important;
             border: 1.5px solid var(--brass) !important;
             border-radius: 999px !important;
             padding: 6px 18px !important;
-            font-family: Georgia, serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             font-size: 0.84rem !important;
             font-weight: 700 !important;
             letter-spacing: 0.3px;
             box-shadow: 0 3px 8px rgba(20, 45, 30, 0.28), inset 0 1px 0 rgba(255, 240, 195, 0.25) !important;
         }
         .build-handle-btn:hover {
-            background: linear-gradient(180deg, #277d54 0%, #195d3d 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
+            filter: brightness(1.1);
             transform: translateY(-1px);
         }
 
@@ -17857,11 +18011,11 @@ const GBTheme = (function () {
             align-items: center;
             gap: 5px;
             padding: 6px 8px;
-            background: linear-gradient(180deg, rgba(249, 242, 227, 0.96) 0%, rgba(239, 226, 201, 0.96) 100%);
-            border: 2px solid #593924;
-            border-top: 3px solid #3c2416;
+            background: linear-gradient(180deg, var(--chuna) 0%, var(--chuna-deep) 100%);
+            border: 2px solid var(--gb-card-border);
+            border-top: 3px solid var(--gb-topbar-top);
             border-radius: 13px;
-            box-shadow: 0 8px 22px rgba(22, 12, 5, 0.34), 0 0 0 1px rgba(214, 167, 74, 0.55);
+            box-shadow: 0 8px 22px rgba(22, 12, 5, 0.34), 0 0 0 1px var(--brass);
         }
         body.urdu #gb-quick-tools { right: auto; left: calc(env(safe-area-inset-left, 0px) + 12px); }
         .gb-qt-btn {
@@ -17936,7 +18090,7 @@ const GBTheme = (function () {
             color: #2b180e !important;
         }
         .tab-btn.active {
-            background: linear-gradient(180deg, #1f6b47 0%, #144d32 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             color: #fff7e6 !important;
             border-color: var(--brass) !important;
             box-shadow: 0 2px 6px rgba(20, 55, 36, 0.28) !important;
@@ -18062,7 +18216,7 @@ const GBTheme = (function () {
             height: 144px !important;
             bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
             left: calc(env(safe-area-inset-left, 0px) + 12px) !important;
-            border: 2.5px solid #4a2d1b !important;
+            border: 2.5px solid var(--gb-card-border) !important;
             border-radius: 11px !important;
             box-shadow: 0 6px 18px rgba(18, 10, 4, 0.42), 0 0 0 1.5px var(--brass) !important;
             background: #231810 !important;
@@ -18081,19 +18235,19 @@ const GBTheme = (function () {
            NDS NEEDS & MOHALLA HUD — Warm Parchment & Brass Craft
            ============================================================= */
         #nds-pill {
-            background: linear-gradient(180deg, #faf2e2 0%, #eee1c6 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             box-shadow: 0 6px 16px rgba(22, 12, 5, 0.32), 0 0 0 1px var(--brass) !important;
-            color: #2b1a10 !important;
+            color: var(--text-main) !important;
         }
         #nds-pill .lbl { color: #7c5c3e !important; }
         #nds-fab button {
-            background: linear-gradient(180deg, #3e2517 0%, #27160d 100%) !important;
+            background: linear-gradient(180deg, var(--gb-btn-top) 0%, var(--gb-btn-bot) 100%) !important;
             border: 1.5px solid var(--brass) !important;
             box-shadow: 0 4px 12px rgba(18, 10, 4, 0.35) !important;
         }
         #nds-fab button.on {
-            background: linear-gradient(180deg, #1f6b47 0%, #144d32 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             border-color: var(--brass-light) !important;
             box-shadow: 0 0 0 2px rgba(214, 167, 74, 0.55) !important;
         }
@@ -18102,21 +18256,23 @@ const GBTheme = (function () {
             width: min(332px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
             max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 140px) - 20px) !important;
             max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 140px) - 20px) !important;
-            background: linear-gradient(180deg, #faf3e4 0%, #efe3ca 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             box-shadow: 0 14px 36px rgba(18, 10, 4, 0.42), 0 0 0 1px var(--brass) !important;
             border-radius: 14px !important;
-            color: #2a1b12 !important;
+            color: var(--text-main) !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(154, 116, 60, 0.45) transparent;
         }
         #nds-panel .bd { padding: 12px 14px !important; }
         #nds-panel .hd {
-            background: linear-gradient(180deg, #3b2416 0%, #27160d 100%) !important;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%) !important;
             border-bottom: 2px solid var(--brass) !important;
             color: #f7ebd2 !important;
             padding: 12px 15px !important;
         }
         #nds-panel .hd h3 {
-            font-family: Georgia, serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             color: var(--brass-light) !important;
         }
         #nds-panel .hd button { color: #e2cfa9 !important; }
@@ -18166,13 +18322,15 @@ const GBTheme = (function () {
         #selection-panel,
         #advisor-modal, #progression-modal, #tax-modal, #event-modal, #win-modal, #gameover-modal,
         .modal-card {
-            background: linear-gradient(180deg, #fbf4e6 0%, #efe2c8 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             box-shadow: 0 16px 42px rgba(18, 10, 4, 0.45), 0 0 0 1px var(--brass) !important;
             border-radius: 14px !important;
-            color: #2a1b12 !important;
+            color: var(--text-main) !important;
             overflow-x: hidden !important;
             overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(154, 116, 60, 0.45) transparent;
             box-sizing: border-box !important;
         }
         /* Keep Tile Inspector strictly between Top Bar & Bottom Build Dock, and ALWAYS below both menus! */
@@ -18188,6 +18346,7 @@ const GBTheme = (function () {
             max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 110px) - 22px) !important;
             max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 110px) - 22px) !important;
             padding: 0 14px 14px 14px !important;
+            contain: layout style;
             z-index: 18 !important;
         }
         body.urdu #selection-panel {
@@ -18220,9 +18379,9 @@ const GBTheme = (function () {
         .modal-card h3 {
             margin: 0 -14px 12px -14px !important;
             padding: 11px 14px !important;
-            background: linear-gradient(180deg, #3c2416 0%, #27160d 100%) !important;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%) !important;
             color: var(--brass-light) !important;
-            font-family: Georgia, 'Palatino Linotype', serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             border-bottom: 2px solid var(--brass) !important;
             border-radius: 11px 11px 0 0;
             letter-spacing: 0.25px;
@@ -18268,13 +18427,13 @@ const GBTheme = (function () {
 
         /* Primary / Secondary Buttons inside panels & modals */
         .btn-primary {
-            background: linear-gradient(180deg, #21734b 0%, #155134 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             color: #fff8e8 !important;
             border: 1.5px solid var(--brass) !important;
             box-shadow: 0 2px 6px rgba(16, 48, 30, 0.28) !important;
             font-weight: 700 !important;
         }
-        .btn-primary:hover { background: linear-gradient(180deg, #288658 0%, #1a603e 100%) !important; }
+        .btn-primary:hover { background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important; filter: brightness(1.1); }
         .btn-secondary {
             background: linear-gradient(180deg, #fdf8ec 0%, #eadbc0 100%) !important;
             color: #3a2315 !important;
@@ -18343,11 +18502,11 @@ const GBTheme = (function () {
         }
         .day-banner {
             top: calc(var(--gbx-top, 62px) + 14px) !important;
-            background: linear-gradient(180deg, #3b2416 0%, #26160c 100%) !important;
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%) !important;
             color: var(--brass-light) !important;
             border: 2px solid var(--brass) !important;
             border-radius: 12px !important;
-            font-family: Georgia, serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             letter-spacing: 0.4px;
             box-shadow: 0 8px 24px rgba(18, 10, 4, 0.45) !important;
         }
@@ -18400,12 +18559,12 @@ const GBTheme = (function () {
         }
         .gb-splash-arch { position: relative; z-index: 2; width: 88px; height: 88px; }
         .gb-splash-ur {
-            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
             font-size: 2.35rem; color: #f4d27c; line-height: 1.5;
             text-shadow: 0 3px 16px rgba(0, 0, 0, 0.55);
         }
         .gb-splash-en {
-            font-family: Georgia, 'Palatino Linotype', serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             font-size: 1.45rem; font-weight: 700; letter-spacing: 5px;
             text-transform: uppercase; color: #fbf2de; margin-top: 2px;
         }
@@ -18437,13 +18596,13 @@ const GBTheme = (function () {
             padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
             box-sizing: border-box;
             background:
-                url("data:image/svg+xml,${SKYLINE_SVG}") no-repeat bottom center / 100% auto,
+                url("data:image/svg+xml,${SKYLINE_SVG}") no-repeat bottom center / max(100%, 840px) auto,
                 radial-gradient(circle at 50% 24%, rgba(255, 224, 145, 0.58) 0%, rgba(214, 122, 48, 0.36) 38%, rgba(24, 42, 62, 0.88) 100%),
                 linear-gradient(180deg, #142b42 0%, #5c3324 34%, #cc7b34 66%, #e7b564 86%, #1c0f08 100%) !important;
         }
         .landing-content {
-            background: linear-gradient(180deg, #fcf5e7 0%, #f0e2c6 100%) !important;
-            border: 3px solid #3c2214 !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 3px solid var(--gb-card-border) !important;
             border-radius: 22px !important;
             padding: clamp(16px, 3vh, 30px) clamp(16px, 4vw, 38px) clamp(14px, 2.5vh, 24px) !important;
             width: min(520px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
@@ -18516,7 +18675,7 @@ const GBTheme = (function () {
             background: linear-gradient(90deg, transparent, var(--brass), transparent);
         }
         .landing-title {
-            font-family: Georgia, 'Palatino Linotype', serif !important;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif !important;
             font-size: clamp(1.5rem, min(7.2vw, 4.6vh), 2.45rem) !important;
             line-height: 1.08 !important;
             color: #164f33 !important;
@@ -18528,7 +18687,7 @@ const GBTheme = (function () {
             line-height: 1.35 !important;
         }
         .landing-urdu-crest {
-            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
             font-size: clamp(1rem, min(4.8vw, 2.7vh), 1.45rem);
             color: #9e472d;
             margin: 0 0 clamp(3px, 0.8vh, 8px) 0;
@@ -18565,13 +18724,14 @@ const GBTheme = (function () {
             box-shadow: 0 6px 16px rgba(32, 18, 8, 0.2) !important;
         }
         .landing-btn-primary {
-            background: linear-gradient(180deg, #1f6b47 0%, #144c31 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
             color: #fff8e8 !important;
             border: 1.5px solid var(--brass) !important;
             box-shadow: 0 5px 14px rgba(16, 52, 34, 0.35), inset 0 1px 0 rgba(255, 238, 185, 0.25) !important;
         }
         .landing-btn-primary:hover {
-            background: linear-gradient(180deg, #277d54 0%, #195d3d 100%) !important;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%) !important;
+            filter: brightness(1.1);
             color: #ffffff !important;
             border-color: var(--brass-light) !important;
         }
@@ -18636,12 +18796,14 @@ const GBTheme = (function () {
             max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 110px) - 20px) !important;
             max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 110px) - 20px) !important;
             overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(154, 116, 60, 0.45) transparent;
             z-index: 28 !important;
-            background: linear-gradient(180deg, #fbf4e6 0%, #efe2c8 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             border-radius: 14px !important;
             box-shadow: 0 12px 30px rgba(18, 10, 4, 0.38), 0 0 0 1px var(--brass) !important;
-            color: #2a1b12 !important;
+            color: var(--text-main) !important;
             box-sizing: border-box !important;
         }
         #gbx-ach-modal {
@@ -18649,17 +18811,19 @@ const GBTheme = (function () {
             max-height: calc(100vh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
             max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
             overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(154, 116, 60, 0.45) transparent;
             z-index: 120 !important;
-            background: linear-gradient(180deg, #fbf4e6 0%, #efe2c8 100%) !important;
-            border: 2px solid #4e311d !important;
+            background: linear-gradient(180deg, var(--gb-card-top) 0%, var(--gb-card-bot) 100%) !important;
+            border: 2px solid var(--gb-card-border) !important;
             border-radius: 14px !important;
             box-shadow: 0 16px 42px rgba(18, 10, 4, 0.45), 0 0 0 1px var(--brass) !important;
-            color: #2a1b12 !important;
+            color: var(--text-main) !important;
             box-sizing: border-box !important;
         }
         #gbx-ach-modal h2 {
-            font-family: Georgia, 'Palatino Linotype', serif;
-            color: #2a1b12;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+            color: var(--text-main);
         }
 
         /* In-Game Settings Modal (#gb-settings-modal) */
@@ -18689,9 +18853,9 @@ const GBTheme = (function () {
             gap: 10px;
             margin: -18px -20px 12px -20px;
             padding: 12px 18px;
-            background: linear-gradient(180deg, #3c2416 0%, #27160d 100%);
+            background: linear-gradient(180deg, var(--gb-topbar-top) 0%, var(--gb-topbar-bot) 100%);
             color: var(--brass-light);
-            font-family: Georgia, 'Palatino Linotype', serif;
+            font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
             font-weight: 700;
             font-size: 1.02rem;
             border-bottom: 2px solid var(--brass);
@@ -18859,8 +19023,16 @@ const GBTheme = (function () {
             .tool-btn { width: 68px !important; height: 76px !important; }
             .tb-thumb { width: 36px; height: 32px; }
             .tb-thumb img { max-width: 36px; max-height: 32px; }
+            .landing-content { box-shadow: 0 10px 24px rgba(10, 6, 2, 0.5) !important; }
+            .modal-card { box-shadow: 0 8px 20px rgba(18, 10, 4, 0.36) !important; }
         }
         /* Phone HUD clearance: keep NDS pill/fab, inspector, toolbar & onboarding clear of each other */
+        html.gbx-phone .landing-content {
+            box-shadow: 0 10px 24px rgba(10, 6, 2, 0.5) !important;
+        }
+        html.gbx-phone .modal-card {
+            box-shadow: 0 8px 20px rgba(18, 10, 4, 0.36) !important;
+        }
         html.gbx-phone #top-bar {
             height: auto !important;
             padding: calc(env(safe-area-inset-top, 0px) + 4px) max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px)) !important;
@@ -19016,6 +19188,22 @@ const GBTheme = (function () {
             #nds-fab button { width: 40px !important; height: 40px !important; }
             #nds-pill { min-height: 40px !important; box-sizing: border-box !important; }
             .close-btn, #nds-panel .hd button { min-width: 40px !important; min-height: 40px !important; display: inline-flex; align-items: center; justify-content: center; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .gb-splash-shamsa,
+            .gb-splash-medallion { animation: none !important; }
+            .gb-splash-bar i { animation: none !important; width: 100%; }
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+            }
+            #top-bar .btn:hover,
+            .build-handle-btn:hover,
+            .gb-qt-btn:hover,
+            .tool-btn:hover:not(.locked),
+            .tool-btn.active,
+            .landing-btn:hover {
+                transform: none !important;
+            }
         }
     `;
 
@@ -20719,10 +20907,54 @@ const GBStyle = (function () {
     let synthMsThisFrame = 0;
     let synthResetQueued = false;
 
-    function releaseEntry(entry) {
-        if (entry && entry.cv) {
-            try { entry.cv.width = 0; entry.cv.height = 0; } catch (e) { }
+    const PAT = {};
+    const PAT_CV = {};
+    const STYLE_PAT_KEY = {
+        mughal_royal: 'wasli',
+        mughal_pahari: 'vellum',
+        watercolor_ink: 'coldpress',
+        watercolor_wet: 'roughrag',
+    };
+    const PAT_MTX = (typeof DOMMatrix !== 'undefined') ? new DOMMatrix() : null;
+
+    // Reusable scratch buffers for synthesizeSprite (released on classic / hidden low-mem)
+    let WORK_CV = null, WORK_CTX = null;
+    let FG_CV = null, FG_CTX = null;
+    let BLUR_CV = null, BLUR_CTX = null;
+    let BLUR_CV2 = null, BLUR_CTX2 = null;
+    let lumBuf = null;
+
+    const SIN_LUT = new Float32Array(256);
+    for (let i = 0; i < 256; i++) SIN_LUT[i] = Math.sin((i / 256) * Math.PI * 2);
+
+    function releaseCanvas(cv) {
+        if (cv) {
+            try { cv.width = 0; cv.height = 0; } catch (e) { }
         }
+    }
+
+    function releaseScratchCanvases() {
+        releaseCanvas(WORK_CV); WORK_CV = null; WORK_CTX = null;
+        releaseCanvas(FG_CV); FG_CV = null; FG_CTX = null;
+        releaseCanvas(BLUR_CV); BLUR_CV = null; BLUR_CTX = null;
+        releaseCanvas(BLUR_CV2); BLUR_CV2 = null; BLUR_CTX2 = null;
+        lumBuf = null;
+    }
+
+    function releaseInactivePatterns(activeId) {
+        const keepKey = activeId ? (STYLE_PAT_KEY[activeId] || null) : null;
+        for (const k of Object.keys(PAT)) {
+            if (k === keepKey) continue;
+            PAT[k] = null;
+            if (PAT_CV[k]) {
+                releaseCanvas(PAT_CV[k]);
+                PAT_CV[k] = null;
+            }
+        }
+    }
+
+    function releaseEntry(entry) {
+        if (entry && entry.cv) releaseCanvas(entry.cv);
     }
 
     function clearInactiveCaches(activeId) {
@@ -20733,6 +20965,11 @@ const GBStyle = (function () {
                 for (const entry of cache.values()) releaseEntry(entry);
                 cache.clear();
             }
+        }
+        releaseInactivePatterns(activeId);
+        if (!activeId || activeId === 'classic') {
+            releaseScratchCanvases();
+            releaseFrameCache();
         }
     }
 
@@ -20745,14 +20982,46 @@ const GBStyle = (function () {
         return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
     }
 
+    function ensureWorkCanvas(W, H) {
+        if (!WORK_CV) {
+            WORK_CV = document.createElement('canvas');
+            WORK_CV.width = W; WORK_CV.height = H;
+            WORK_CTX = WORK_CV.getContext('2d', { willReadFrequently: true });
+        } else if (WORK_CV.width < W || WORK_CV.height < H) {
+            WORK_CV.width = Math.max(WORK_CV.width, W);
+            WORK_CV.height = Math.max(WORK_CV.height, H);
+            WORK_CTX = WORK_CV.getContext('2d', { willReadFrequently: true });
+        }
+        return { cv: WORK_CV, g: WORK_CTX };
+    }
+
+    function ensureScratch2D(slot, w, h) {
+        let cv = slot === 0 ? FG_CV : (slot === 1 ? BLUR_CV : BLUR_CV2);
+        let ctx = slot === 0 ? FG_CTX : (slot === 1 ? BLUR_CTX : BLUR_CTX2);
+        if (!cv) {
+            cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            ctx = cv.getContext('2d');
+        } else if (cv.width < w || cv.height < h) {
+            cv.width = Math.max(cv.width, w);
+            cv.height = Math.max(cv.height, h);
+            ctx = cv.getContext('2d');
+        }
+        if (slot === 0) { FG_CV = cv; FG_CTX = ctx; }
+        else if (slot === 1) { BLUR_CV = cv; BLUR_CTX = ctx; }
+        else { BLUR_CV2 = cv; BLUR_CTX2 = ctx; }
+        return { cv, g: ctx };
+    }
+
     // Repaint an individual sprite into true style-native artwork (cached once per sprite!)
     function synthesizeSprite(img, id, styleId) {
         const sw = img.naturalWidth || img.width;
         const sh = img.naturalHeight || img.height;
         if (!sw || !sh) return null;
 
-        // Keep offscreen transform resolution brisk (max 280px longest edge -> <1ms per sprite!)
-        const down = Math.min(1, 260 / Math.max(sw, sh));
+        // Keep offscreen transform resolution brisk (168px coarse/low-mem, 240px desktop)
+        const maxEdge = isCoarseOrLowMem ? 168 : 240;
+        const down = Math.min(1, maxEdge / Math.max(sw, sh));
         const rw = Math.max(8, Math.round(sw * down));
         const rh = Math.max(8, Math.round(sh * down));
 
@@ -20762,20 +21031,28 @@ const GBStyle = (function () {
 
         const W = rw + pad * 2;
         const H = rh + pad * 2;
-        const cv = document.createElement('canvas');
-        cv.width = W; cv.height = H;
-        const g = cv.getContext('2d', { willReadFrequently: true });
+        const work = ensureWorkCanvas(W, H);
+        const wg = work.g;
 
-        // Draw source sprite centered inside padded canvas
-        g.drawImage(img, pad, pad, rw, rh);
-        const srcImg = g.getImageData(0, 0, W, H);
+        // Draw source sprite centered inside padded scratch canvas
+        wg.globalAlpha = 1;
+        wg.globalCompositeOperation = 'source-over';
+        wg.clearRect(0, 0, W, H);
+        wg.drawImage(img, pad, pad, rw, rh);
+        const srcImg = wg.getImageData(0, 0, W, H);
         const src = srcImg.data;
-        const outImg = g.createImageData(W, H);
+        const outImg = wg.createImageData(W, H);
         const out = outImg.data;
 
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const g = cv.getContext('2d');
+
         // Precompute grayscale luminance & alpha for fast Sobel/edge + silhouette detection
-        const lum = new Float32Array(W * H);
-        for (let i = 0, p = 0; i < lum.length; i++, p += 4) {
+        const pixCount = W * H;
+        if (!lumBuf || lumBuf.length < pixCount) lumBuf = new Float32Array(pixCount);
+        const lum = lumBuf;
+        for (let i = 0, p = 0; i < pixCount; i++, p += 4) {
             lum[i] = src[p + 3] > 20 ? (0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2]) : -1;
         }
 
@@ -20853,7 +21130,6 @@ const GBStyle = (function () {
                     out[p + 3] = a;
                 }
             }
-            g.clearRect(0, 0, W, H);
             g.putImageData(outImg, 0, 0);
         } else if (isWC) {
             const wet = styleId === 'watercolor_wet';
@@ -20878,8 +21154,10 @@ const GBStyle = (function () {
                     const nearEdge = !isFlatTile && (lR < 0 || lD < 0 || lL < 0 || lU < 0 || lR2 < 0 || lD2 < 0 || lL2 < 0 || lU2 < 0);
                     const grad = (lR >= 0 ? Math.abs(lC - lR) : 0) + (lD >= 0 ? Math.abs(lC - lD) : 0);
 
-                    // Organic wash granulation wave inside every building roof & tree canopy
-                    const wave = Math.sin(x * 0.22 + y * 0.17) * Math.cos(x * 0.13 - y * 0.25);
+                    // Organic wash granulation wave inside every building roof & tree canopy (256-entry LUT)
+                    const sIdx = ((x * 8.9636 + y * 6.9264) | 0) & 255;
+                    const cIdx = (((x * 5.2967 - y * 10.1859) | 0) + 64) & 255;
+                    const wave = SIN_LUT[sIdx] * SIN_LUT[cIdx];
                     const gran = (hash2(x >> 1, y >> 1) - 0.5) * (wet ? 28 : 16) + wave * (wet ? 15 : 8);
 
                     // Transparent watercolor luminance: let cream paper glow through mid-tones
@@ -20916,45 +21194,41 @@ const GBStyle = (function () {
             }
 
             // STEP B: Compose REAL PER-OBJECT OUTWARD PIGMENT BLEED behind the repainted sprite!
-            const fgCv = document.createElement('canvas');
-            fgCv.width = W; fgCv.height = H;
-            fgCv.getContext('2d').putImageData(outImg, 0, 0);
+            const fg = ensureScratch2D(0, W, H);
+            fg.g.putImageData(outImg, 0, 0);
 
-            g.clearRect(0, 0, W, H);
             if (!isFlatTile) {
                 // Fast cross-platform downscale -> upscale blur (zero ctx.filter dependency!)
                 const scale = wet ? 0.22 : 0.28;
                 const bw = Math.max(4, Math.round(W * scale));
                 const bh = Math.max(4, Math.round(H * scale));
-                const blurCv = document.createElement('canvas');
-                blurCv.width = bw; blurCv.height = bh;
-                const bg = blurCv.getContext('2d');
-                bg.imageSmoothingEnabled = true;
-                bg.drawImage(fgCv, 0, 0, bw, bh);
+                const b1 = ensureScratch2D(1, bw, bh);
+                b1.g.globalAlpha = 1;
+                b1.g.clearRect(0, 0, bw, bh);
+                b1.g.imageSmoothingEnabled = true;
+                b1.g.drawImage(fg.cv, 0, 0, W, H, 0, 0, bw, bh);
 
                 g.save();
                 g.imageSmoothingEnabled = true;
                 g.globalAlpha = wet ? 0.52 : 0.34;
-                g.drawImage(blurCv, wet ? 2.2 : 1.3, wet ? 1.8 : 1.0, W, H);
+                g.drawImage(b1.cv, 0, 0, bw, bh, wet ? 2.2 : 1.3, wet ? 1.8 : 1.0, W, H);
                 if (wet) {
                     const bw2 = Math.max(3, Math.round(W * 0.14));
                     const bh2 = Math.max(3, Math.round(H * 0.14));
-                    const blurCv2 = document.createElement('canvas');
-                    blurCv2.width = bw2; blurCv2.height = bh2;
-                    const bg2 = blurCv2.getContext('2d');
-                    bg2.imageSmoothingEnabled = true;
-                    bg2.drawImage(blurCv, 0, 0, bw2, bh2);
+                    const b2 = ensureScratch2D(2, bw2, bh2);
+                    b2.g.globalAlpha = 1;
+                    b2.g.clearRect(0, 0, bw2, bh2);
+                    b2.g.imageSmoothingEnabled = true;
+                    b2.g.drawImage(b1.cv, 0, 0, bw, bh, 0, 0, bw2, bh2);
                     g.globalAlpha = 0.24;
-                    g.drawImage(blurCv2, -1.6, 1.2, W, H);
-                    blurCv2.width = blurCv2.height = 0;
+                    g.drawImage(b2.cv, 0, 0, bw2, bh2, -1.6, 1.2, W, H);
                 }
                 g.restore();
-                blurCv.width = blurCv.height = 0;
             }
             // Composite the watercolor-washed & sepia-inked sprite cleanly over its own pigment bleed!
             g.globalAlpha = wet ? 0.90 : 0.96;
-            g.drawImage(fgCv, 0, 0);
-            fgCv.width = fgCv.height = 0;
+            g.drawImage(fg.cv, 0, 0, W, H, 0, 0, W, H);
+            g.globalAlpha = 1;
         }
 
         return { cv, pad, rw, rh };
@@ -20967,7 +21241,7 @@ const GBStyle = (function () {
 
         const cache = SPRITE_CACHE[current];
         if (!cache) return null;
-        const key = id + '@' + (img.naturalWidth || img.width);
+        const key = id;
         let entry = cache.get(key);
         if (entry !== undefined) {
             // True LRU: touch-on-hit moves entry to most-recently-used tail
@@ -21017,12 +21291,12 @@ const GBStyle = (function () {
     // =========================================================================
     // 2. WORLD-SPACE LOCKED HANDMADE PAPER & WASH PATTERNS (Zero Sliding!)
     // =========================================================================
-    const PAT = {};
     function makePattern(ctx, key, size, builder) {
         if (PAT[key]) return PAT[key];
         const cv = document.createElement('canvas');
         cv.width = size; cv.height = size;
         builder(cv.getContext('2d'), size, size);
+        PAT_CV[key] = cv;
         PAT[key] = ctx.createPattern(cv, 'repeat');
         return PAT[key];
     }
@@ -21043,35 +21317,121 @@ const GBStyle = (function () {
 
     // Lock pattern coordinates to camera world-space so handmade paper moves WITH the village!
     function lockPatternToWorld(pat, S) {
-        if (!pat || typeof pat.setTransform !== 'function' || typeof DOMMatrix === 'undefined') return;
+        if (!pat || typeof pat.setTransform !== 'function' || !PAT_MTX) return false;
         const cx = (typeof camera !== 'undefined' && camera.x) ? camera.x * S : 0;
         const cy = (typeof camera !== 'undefined' && camera.y) ? camera.y * S : 0;
         const cz = (typeof camera !== 'undefined' && camera.zoom) ? Math.max(0.25, Math.min(4.0, camera.zoom)) : 1;
-        pat.setTransform(new DOMMatrix().translate(cx, cy).scale(cz * S, cz * S));
+        const sc = cz * S;
+        PAT_MTX.a = sc; PAT_MTX.b = 0;
+        PAT_MTX.c = 0;  PAT_MTX.d = sc;
+        PAT_MTX.e = cx; PAT_MTX.f = cy;
+        pat.setTransform(PAT_MTX);
+        return true;
+    }
+
+    function fillWorldPattern(c, pat, W, H, S, locked) {
+        c.fillStyle = pat;
+        if (locked) {
+            c.fillRect(0, 0, W, H);
+            return;
+        }
+        const cx = (typeof camera !== 'undefined' && camera.x) ? camera.x * S : 0;
+        const cy = (typeof camera !== 'undefined' && camera.y) ? camera.y * S : 0;
+        const cz = (typeof camera !== 'undefined' && camera.zoom) ? Math.max(0.25, Math.min(4.0, camera.zoom)) : 1;
+        const sc = cz * S;
+        c.save();
+        c.translate(cx, cy);
+        c.scale(sc, sc);
+        c.fillRect(-cx / sc - 1, -cy / sc - 1, W / sc + 2, H / sc + 2);
+        c.restore();
+    }
+
+    // Single-pass tileable procedural paper tooth, laid ribbing & micro-fiber generator
+    function buildPaperPixels(g, W, H, seed, opts) {
+        const r = makeRng(seed);
+        const img = g.createImageData(W, H);
+        const d = img.data;
+        const gSize = opts.gridSize;
+        const grid = new Float32Array(gSize * gSize);
+        for (let i = 0; i < grid.length; i++) grid[i] = r();
+        const invCell = gSize / W;
+
+        const baseR = opts.r, baseG = opts.g, baseB = opts.b;
+        const toothAmp = opts.toothAmp || 0;
+        const grainAmp = opts.grainAmp || 0;
+        const ribAmp = opts.ribAmp || 0;
+        const fiberAmp = opts.fiberAmp || 0;
+        const fleckProb = opts.fleckProb || 0;
+
+        let rngState = (seed ^ 0x9e3779b9) >>> 0;
+        for (let y = 0; y < H; y++) {
+            const gyf = y * invCell;
+            const gy0 = gyf | 0;
+            const fy = gyf - gy0;
+            const sy = fy * fy * (3 - 2 * fy);
+            const y0 = (gy0 % gSize) * gSize;
+            const y1 = ((gy0 + 1) % gSize) * gSize;
+            const rib = ribAmp ? ((y % 3 === 0) ? -ribAmp : (y % 6 === 3 ? ribAmp * 0.7 : 0)) : 0;
+
+            for (let x = 0; x < W; x++) {
+                const gxf = x * invCell;
+                const gx0 = gxf | 0;
+                const fx = gxf - gx0;
+                const sx = fx * fx * (3 - 2 * fx);
+                const x0 = gx0 % gSize;
+                const x1 = (gx0 + 1) % gSize;
+
+                const n00 = grid[y0 + x0], n10 = grid[y0 + x1];
+                const n01 = grid[y1 + x0], n11 = grid[y1 + x1];
+                const nx0 = n00 + (n10 - n00) * sx;
+                const nx1 = n01 + (n11 - n01) * sx;
+                const dimple = (nx0 + (nx1 - nx0) * sy) - 0.5;
+
+                rngState ^= rngState << 13;
+                rngState ^= rngState >>> 17;
+                rngState ^= rngState << 5;
+                const rnd = (rngState >>> 0) / 4294967296;
+                const fine = (rnd - 0.5) * grainAmp;
+
+                let fiber = 0;
+                if (fiberAmp) {
+                    const f0 = grid[((y >> 1) % gSize) * gSize + ((x + (y >> 1)) % gSize)];
+                    fiber = (f0 - 0.5) * fiberAmp;
+                }
+
+                const delta = dimple * toothAmp + fine + rib + fiber;
+                let pr = baseR + delta;
+                let pg = baseG + delta * 0.94;
+                let pb = baseB + delta * 0.84;
+
+                if (fleckProb && rnd < fleckProb) {
+                    if (rnd < fleckProb * 0.28) {
+                        pr = pr * 0.78 + 220 * 0.22;
+                        pg = pg * 0.78 + 174 * 0.22;
+                        pb = pb * 0.78 + 62 * 0.22;
+                    } else {
+                        pr -= 18; pg -= 16; pb -= 14;
+                    }
+                }
+
+                const p = (y * W + x) * 4;
+                d[p] = clamp255(pr);
+                d[p + 1] = clamp255(pg);
+                d[p + 2] = clamp255(pb);
+                d[p + 3] = 255;
+            }
+        }
+        g.putImageData(img, 0, 0);
     }
 
     function wasliPattern(ctx) {
         return makePattern(ctx, 'wasli', 256, (g, W, H) => {
             const r = makeRng(1556);
-            g.fillStyle = '#efe0be'; g.fillRect(0, 0, W, H);
-            for (let i = 0; i < 42; i++) {
-                const x = r() * W, y = r() * H, rad = 18 + r() * 34;
-                const col = r() < 0.55 ? 'rgba(174, 130, 62, 0.10)' : 'rgba(255, 246, 222, 0.13)';
+            buildPaperPixels(g, W, H, 1556, { r: 239, g: 224, b: 190, gridSize: 64, toothAmp: 11, grainAmp: 9, ribAmp: 5.5, fiberAmp: 8, fleckProb: 0.004 });
+            for (let i = 0; i < 16; i++) {
+                const x = r() * W, y = r() * H, rad = 22 + r() * 36;
+                const col = r() < 0.55 ? 'rgba(174, 130, 62, 0.11)' : 'rgba(255, 246, 222, 0.14)';
                 drawTileBlob(g, W, H, x, y, rad, [[0, col], [1, 'rgba(174, 130, 62, 0)']]);
-            }
-            for (let y = 0; y < H; y += 3) {
-                g.fillStyle = y % 6 === 0 ? 'rgba(130, 92, 42, 0.08)' : 'rgba(255, 248, 232, 0.08)';
-                g.fillRect(0, y, W, 1);
-            }
-            for (let i = 0; i < 950; i++) {
-                const x = r() * W, y = r() * H, len = 2 + r() * 6, ang = r() * Math.PI;
-                g.strokeStyle = r() < 0.52 ? 'rgba(118, 84, 38, 0.085)' : 'rgba(255, 247, 224, 0.10)';
-                g.lineWidth = 0.7;
-                g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); g.stroke();
-            }
-            for (let i = 0; i < 200; i++) {
-                g.fillStyle = r() < 0.24 ? 'rgba(220, 174, 62, 0.28)' : 'rgba(104, 70, 32, 0.10)';
-                g.fillRect(r() * W, r() * H, 1.3, 1.3);
             }
         });
     }
@@ -21079,56 +21439,43 @@ const GBStyle = (function () {
     function vellumPattern(ctx) {
         return makePattern(ctx, 'vellum', 256, (g, W, H) => {
             const r = makeRng(1780);
-            g.fillStyle = '#ecdbb6'; g.fillRect(0, 0, W, H);
-            for (let i = 0; i < 64; i++) {
-                const x = r() * W, y = r() * H, rad = 18 + r() * 42;
-                const col = r() < 0.52 ? 'rgba(162, 114, 58, 0.10)' : 'rgba(255, 248, 228, 0.12)';
+            buildPaperPixels(g, W, H, 1780, { r: 236, g: 219, b: 182, gridSize: 64, toothAmp: 13, grainAmp: 10, ribAmp: 0, fiberAmp: 10, fleckProb: 0.002 });
+            for (let i = 0; i < 18; i++) {
+                const x = r() * W, y = r() * H, rad = 22 + r() * 44;
+                const col = r() < 0.52 ? 'rgba(162, 114, 58, 0.11)' : 'rgba(255, 248, 228, 0.13)';
                 drawTileBlob(g, W, H, x, y, rad, [[0, col], [1, 'rgba(162, 114, 58, 0)']]);
-            }
-            for (let i = 0; i < 820; i++) {
-                const x = r() * W, y = r() * H, len = 3 + r() * 9, ang = r() * Math.PI;
-                g.strokeStyle = 'rgba(112, 76, 36, 0.08)'; g.lineWidth = 0.7;
-                g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); g.stroke();
             }
         });
     }
 
     function coldPressPattern(ctx) {
-        return makePattern(ctx, 'coldpress', 320, (g, W, H) => {
+        const size = isCoarseOrLowMem ? 256 : 320;
+        return makePattern(ctx, 'coldpress', size, (g, W, H) => {
             const r = makeRng(3001);
-            g.fillStyle = '#f8f2e6'; g.fillRect(0, 0, W, H);
-            const tints = ['rgba(182, 162, 118, 0.07)', 'rgba(128, 152, 124, 0.06)', 'rgba(156, 174, 188, 0.06)', 'rgba(255, 252, 244, 0.12)'];
-            for (let i = 0; i < 38; i++) {
-                const x = r() * W, y = r() * H, rad = 24 + r() * 56;
+            buildPaperPixels(g, W, H, 3001, { r: 248, g: 242, b: 230, gridSize: W >> 2, toothAmp: 22, grainAmp: 14, ribAmp: 0, fiberAmp: 8, fleckProb: 0.0015 });
+            const tints = ['rgba(182, 162, 118, 0.08)', 'rgba(128, 152, 124, 0.07)', 'rgba(156, 174, 188, 0.07)', 'rgba(255, 252, 244, 0.14)'];
+            for (let i = 0; i < 16; i++) {
+                const x = r() * W, y = r() * H, rad = 26 + r() * 54;
                 const col = tints[Math.floor(r() * tints.length)];
-                drawTileBlob(g, W, H, x, y, rad, [[0, col], [0.76, col], [0.92, 'rgba(116, 98, 74, 0.07)'], [1, 'rgba(116, 98, 74, 0)']]);
-            }
-            for (let i = 0; i < 4000; i++) {
-                const x = r() * W, y = r() * H, rx = 1.4 + r() * 3.2, ry = 1.2 + r() * 2.6;
-                g.fillStyle = r() < 0.54 ? `rgba(104, 90, 72, ${0.06 + r() * 0.09})` : `rgba(255, 253, 248, ${0.10 + r() * 0.13})`;
-                g.beginPath(); g.ellipse(x, y, rx, ry, r() * Math.PI, 0, Math.PI * 2); g.fill();
+                drawTileBlob(g, W, H, x, y, rad, [[0, col], [0.76, col], [0.92, 'rgba(116, 98, 74, 0.08)'], [1, 'rgba(116, 98, 74, 0)']]);
             }
         });
     }
 
     function roughRagPattern(ctx) {
-        return makePattern(ctx, 'roughrag', 384, (g, W, H) => {
+        const size = isCoarseOrLowMem ? 256 : 320;
+        return makePattern(ctx, 'roughrag', size, (g, W, H) => {
             const r = makeRng(4409);
-            g.fillStyle = '#efe5d2'; g.fillRect(0, 0, W, H);
-            for (let i = 0; i < 58; i++) {
-                const x = r() * W, y = r() * H, rad = 26 + r() * 72;
+            buildPaperPixels(g, W, H, 4409, { r: 239, g: 229, b: 210, gridSize: W >> 2, toothAmp: 34, grainAmp: 18, ribAmp: 0, fiberAmp: 12, fleckProb: 0.0025 });
+            for (let i = 0; i < 20; i++) {
+                const x = r() * W, y = r() * H, rad = 28 + r() * 68;
                 const warm = r() < 0.48;
                 drawTileBlob(g, W, H, x, y, rad, [
-                    [0, warm ? 'rgba(186, 154, 102, 0.05)' : 'rgba(92, 118, 134, 0.05)'],
-                    [0.72, warm ? 'rgba(164, 128, 78, 0.07)' : 'rgba(76, 102, 124, 0.07)'],
-                    [0.88, warm ? 'rgba(128, 92, 56, 0.13)' : 'rgba(62, 82, 102, 0.12)'],
+                    [0, warm ? 'rgba(186, 154, 102, 0.06)' : 'rgba(92, 118, 134, 0.06)'],
+                    [0.72, warm ? 'rgba(164, 128, 78, 0.08)' : 'rgba(76, 102, 124, 0.08)'],
+                    [0.88, warm ? 'rgba(128, 92, 56, 0.14)' : 'rgba(62, 82, 102, 0.13)'],
                     [1, 'rgba(80, 76, 70, 0)']
                 ]);
-            }
-            for (let i = 0; i < 6200; i++) {
-                const x = r() * W, y = r() * H, rx = 1.8 + r() * 4.4, ry = 1.4 + r() * 3.6;
-                g.fillStyle = r() < 0.56 ? `rgba(74, 66, 56, ${0.08 + r() * 0.12})` : `rgba(255, 250, 240, ${0.10 + r() * 0.13})`;
-                g.beginPath(); g.ellipse(x, y, rx, ry, r() * Math.PI, 0, Math.PI * 2); g.fill();
             }
         });
     }
@@ -21171,6 +21518,30 @@ const GBStyle = (function () {
         return Math.round(topCss * S);
     }
 
+    // ---------- Cached Gradient Helpers for Illuminated Frames (Zero Offscreen Canvases!) ----------
+    const SKY_GRAD_CACHE = { key: '', ctx: null, grad: null };
+    const WC_EDGE_CACHE = new Map();
+
+    function releaseFrameCache() {
+        SKY_GRAD_CACHE.key = '';
+        SKY_GRAD_CACHE.ctx = null;
+        SKY_GRAD_CACHE.grad = null;
+        WC_EDGE_CACHE.clear();
+    }
+
+    function getCachedSkyGradient(c, style, W, topOff, S, heightScale, stops) {
+        const key = `${style}|${W}|${topOff}|${S.toFixed(3)}`;
+        if (SKY_GRAD_CACHE.key === key && SKY_GRAD_CACHE.ctx === c && SKY_GRAD_CACHE.grad) {
+            return SKY_GRAD_CACHE.grad;
+        }
+        const grad = c.createLinearGradient(0, topOff, 0, topOff + heightScale * S);
+        for (const [t, col] of stops) grad.addColorStop(t, col);
+        SKY_GRAD_CACHE.key = key;
+        SKY_GRAD_CACHE.ctx = c;
+        SKY_GRAD_CACHE.grad = grad;
+        return grad;
+    }
+
     function drawMughalRoyalFrame(c, W, H, S) {
         const topOff = getDynamicTopOffset(S, 64), pad = Math.round(16 * S);
         const x0 = pad, y0 = topOff, x1 = W - pad, y1 = H - pad;
@@ -21183,11 +21554,12 @@ const GBStyle = (function () {
         c.fillRect(x1, y0, W - x1, H - y0);
         c.fillRect(0, y1, W, H - y1);
 
-        const sky = c.createLinearGradient(0, y0, 0, y0 + 115 * S);
-        sky.addColorStop(0, 'rgba(216, 162, 54, 0.28)');
-        sky.addColorStop(0.5, 'rgba(228, 184, 92, 0.08)');
-        sky.addColorStop(1, 'rgba(228, 184, 92, 0)');
-        c.fillStyle = sky; c.fillRect(x0, y0, x1 - x0, 115 * S);
+        c.fillStyle = getCachedSkyGradient(c, 'mughal_royal', W, y0, S, 115, [
+            [0, 'rgba(216, 162, 54, 0.28)'],
+            [0.5, 'rgba(228, 184, 92, 0.08)'],
+            [1, 'rgba(228, 184, 92, 0)']
+        ]);
+        c.fillRect(x0, y0, x1 - x0, 115 * S);
 
         c.strokeStyle = 'rgba(24, 56, 108, 0.90)'; c.lineWidth = 5.5 * S; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = 'rgba(222, 174, 68, 0.96)'; c.lineWidth = 2.6 * S; c.strokeRect(x0 + 5.5 * S, y0 + 5.5 * S, (x1 - x0) - 11 * S, (y1 - y0) - 11 * S);
@@ -21215,11 +21587,12 @@ const GBStyle = (function () {
         if (x1 - x0 < 140 || y1 - y0 < 140) return;
 
         c.save();
-        const hzn = c.createLinearGradient(0, y0, 0, y0 + 135 * S);
-        hzn.addColorStop(0, 'rgba(232, 174, 122, 0.30)');
-        hzn.addColorStop(0.55, 'rgba(242, 210, 172, 0.09)');
-        hzn.addColorStop(1, 'rgba(242, 210, 172, 0)');
-        c.fillStyle = hzn; c.fillRect(x0, y0, x1 - x0, 135 * S);
+        c.fillStyle = getCachedSkyGradient(c, 'mughal_pahari', W, y0, S, 135, [
+            [0, 'rgba(232, 174, 122, 0.30)'],
+            [0.55, 'rgba(242, 210, 172, 0.09)'],
+            [1, 'rgba(242, 210, 172, 0)']
+        ]);
+        c.fillRect(x0, y0, x1 - x0, 135 * S);
 
         const drawScrollCloud = (cx, cy, sc) => {
             c.save(); c.translate(cx, cy); c.scale(sc * S, sc * S);
@@ -21243,77 +21616,51 @@ const GBStyle = (function () {
         c.restore();
     }
 
-    function drawWatercolorPageFrame(c, W, H, S, rgb, strength) {
-        c.save();
-        const topOff = getDynamicTopOffset(S, 58), edge = Math.round(50 * S);
+    function getWatercolorEdgeStrips(c, W, H, topOff, S, rgb, strength) {
+        const slotKey = rgb + '|' + strength.toFixed(3);
+        const geomKey = `${W}|${H}|${topOff}|${S.toFixed(3)}|${slotKey}`;
+        let cached = WC_EDGE_CACHE.get(slotKey);
+        if (cached && cached.geomKey === geomKey && cached.ctx === c) return cached;
+
+        const edge = Math.round(50 * S);
+        const topH = edge * 1.15;
+        const sideW = edge * 1.2;
+        const c0 = `rgba(${rgb},${strength.toFixed(3)})`;
+        const c1 = `rgba(${rgb},${(strength * 0.38).toFixed(3)})`;
+        const c2 = `rgba(${rgb},0)`;
         const mkGrad = (x0, y0, x1, y1) => {
             const g = c.createLinearGradient(x0, y0, x1, y1);
-            g.addColorStop(0, `rgba(${rgb},${strength.toFixed(3)})`);
-            g.addColorStop(0.45, `rgba(${rgb},${(strength * 0.38).toFixed(3)})`);
-            g.addColorStop(1, `rgba(${rgb},0)`);
+            g.addColorStop(0, c0);
+            g.addColorStop(0.45, c1);
+            g.addColorStop(1, c2);
             return g;
         };
-        c.fillStyle = mkGrad(0, topOff, 0, topOff + edge * 1.15); c.fillRect(0, topOff, W, edge * 1.15);
-        c.fillStyle = mkGrad(0, H, 0, H - edge); c.fillRect(0, H - edge, W, edge);
-        c.fillStyle = mkGrad(0, 0, edge * 1.2, 0); c.fillRect(0, topOff, edge * 1.2, H - topOff);
-        c.fillStyle = mkGrad(W, 0, W - edge * 1.2, 0); c.fillRect(W - edge * 1.2, topOff, edge * 1.2, H - topOff);
-        c.restore();
-    }
-
-    // ---------- Static Page Frame & Vignette Cache (rebuilt only on size/topOffset/style change) ----------
-    const FRAME_CACHE = { key: '', mulCv: null, overCv: null };
-
-    function releaseFrameCache() {
-        if (FRAME_CACHE.mulCv) {
-            try { FRAME_CACHE.mulCv.width = FRAME_CACHE.mulCv.height = 0; } catch (e) { }
-            FRAME_CACHE.mulCv = null;
-        }
-        if (FRAME_CACHE.overCv) {
-            try { FRAME_CACHE.overCv.width = FRAME_CACHE.overCv.height = 0; } catch (e) { }
-            FRAME_CACHE.overCv = null;
-        }
-        FRAME_CACHE.key = '';
-    }
-
-    function ensureFrameLayers(W, H, S) {
-        const fb = (current === 'mughal_royal' || current === 'mughal_pahari') ? 64 : 58;
-        const topOff = getDynamicTopOffset(S, fb);
-        const key = `${current}|${W}|${H}|${topOff}|${S.toFixed(3)}`;
-        if (FRAME_CACHE.key === key && FRAME_CACHE.overCv) return FRAME_CACHE;
-
-        releaseFrameCache();
-        FRAME_CACHE.key = key;
-
-        const mkCanvas = () => {
-            const cv = document.createElement('canvas');
-            cv.width = W; cv.height = H;
-            return cv;
+        cached = {
+            geomKey,
+            ctx: c,
+            topOff,
+            edge,
+            topH,
+            sideW,
+            top: mkGrad(0, topOff, 0, topOff + topH),
+            bot: mkGrad(0, H, 0, H - edge),
+            left: mkGrad(0, 0, sideW, 0),
+            right: mkGrad(W, 0, W - sideW, 0),
         };
+        if (WC_EDGE_CACHE.size > 4) WC_EDGE_CACHE.clear();
+        WC_EDGE_CACHE.set(slotKey, cached);
+        return cached;
+    }
 
-        if (current === 'mughal_royal') {
-            const overCv = mkCanvas();
-            drawMughalRoyalFrame(overCv.getContext('2d'), W, H, S);
-            FRAME_CACHE.overCv = overCv;
-        } else if (current === 'mughal_pahari') {
-            const mulCv = mkCanvas();
-            drawWatercolorPageFrame(mulCv.getContext('2d'), W, H, S, '142,102,58', 0.26);
-            const overCv = mkCanvas();
-            drawPahariFrame(overCv.getContext('2d'), W, H, S);
-            FRAME_CACHE.mulCv = mulCv;
-            FRAME_CACHE.overCv = overCv;
-        } else if (current === 'watercolor_ink') {
-            const overCv = mkCanvas();
-            drawWatercolorPageFrame(overCv.getContext('2d'), W, H, S, '248,242,230', 0.78);
-            FRAME_CACHE.overCv = overCv;
-        } else if (current === 'watercolor_wet') {
-            const mulCv = mkCanvas();
-            drawWatercolorPageFrame(mulCv.getContext('2d'), W, H, S, '118,108,98', 0.34);
-            const overCv = mkCanvas();
-            drawWatercolorPageFrame(overCv.getContext('2d'), W, H, S, '239,229,210', 0.48);
-            FRAME_CACHE.mulCv = mulCv;
-            FRAME_CACHE.overCv = overCv;
-        }
-        return FRAME_CACHE;
+    function drawWatercolorPageFrame(c, W, H, S, rgb, strength, fbPx) {
+        const topOff = getDynamicTopOffset(S, fbPx || 58);
+        const strips = getWatercolorEdgeStrips(c, W, H, topOff, S, rgb, strength);
+        c.save();
+        c.fillStyle = strips.top; c.fillRect(0, topOff, W, strips.topH);
+        c.fillStyle = strips.bot; c.fillRect(0, H - strips.edge, W, strips.edge);
+        c.fillStyle = strips.left; c.fillRect(0, topOff, strips.sideW, H - topOff);
+        c.fillStyle = strips.right; c.fillRect(W - strips.sideW, topOff, strips.sideW, H - topOff);
+        c.restore();
     }
 
     // ---------- Final World-Locked Paper Integration & Frame Pass ----------
@@ -21324,120 +21671,182 @@ const GBStyle = (function () {
         const W = c.canvas.width, H = c.canvas.height;
         if (!W || !H) return;
         const S = (typeof effectiveScale === 'number' && effectiveScale > 0) ? effectiveScale : 1;
+        const lowFill = isCoarseOrLowMem || (typeof GBX !== 'undefined' && GBX.gfx && GBX.gfx() < 2);
 
         c.save();
         c.setTransform(1, 0, 0, 1, 0, 0);
 
         if (current === 'mughal_royal') {
             const pat = wasliPattern(c);
-            lockPatternToWorld(pat, S);
+            const locked = lockPatternToWorld(pat, S);
             c.globalCompositeOperation = 'destination-over';
-            c.globalAlpha = 1; c.fillStyle = pat; c.fillRect(0, 0, W, H);
+            c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
             c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = 0.28; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-        } else if (current === 'mughal_pahari') {
-            const pat = vellumPattern(c);
-            lockPatternToWorld(pat, S);
-            c.globalCompositeOperation = 'destination-over';
-            c.globalAlpha = 1; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-            c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = 0.30; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-        } else if (current === 'watercolor_ink') {
-            const pat = coldPressPattern(c);
-            lockPatternToWorld(pat, S);
-            c.globalCompositeOperation = 'destination-over';
-            c.globalAlpha = 1; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-            c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = 0.32; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-            c.globalCompositeOperation = 'overlay';
-            c.globalAlpha = 0.14; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-        } else if (current === 'watercolor_wet') {
-            const pat = roughRagPattern(c);
-            lockPatternToWorld(pat, S);
-            c.globalCompositeOperation = 'destination-over';
-            c.globalAlpha = 1; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-            c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = 0.40; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-            c.globalCompositeOperation = 'overlay';
-            c.globalAlpha = 0.18; c.fillStyle = pat; c.fillRect(0, 0, W, H);
-        }
-
-        const frames = ensureFrameLayers(W, H, S);
-        if (frames.mulCv) {
-            c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = 1;
-            c.drawImage(frames.mulCv, 0, 0);
-        }
-        if (frames.overCv) {
+            c.globalAlpha = 0.28; fillWorldPattern(c, pat, W, H, S, locked);
             c.globalCompositeOperation = 'source-over';
             c.globalAlpha = 1;
-            c.drawImage(frames.overCv, 0, 0);
+            drawMughalRoyalFrame(c, W, H, S);
+        } else if (current === 'mughal_pahari') {
+            const pat = vellumPattern(c);
+            const locked = lockPatternToWorld(pat, S);
+            c.globalCompositeOperation = 'destination-over';
+            c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
+            c.globalCompositeOperation = 'multiply';
+            c.globalAlpha = 0.30; fillWorldPattern(c, pat, W, H, S, locked);
+            c.globalAlpha = 1;
+            drawWatercolorPageFrame(c, W, H, S, '142,102,58', 0.26, 64);
+            c.globalCompositeOperation = 'source-over';
+            drawPahariFrame(c, W, H, S);
+        } else if (current === 'watercolor_ink') {
+            const pat = coldPressPattern(c);
+            const locked = lockPatternToWorld(pat, S);
+            c.globalCompositeOperation = 'destination-over';
+            c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
+            c.globalCompositeOperation = 'multiply';
+            c.globalAlpha = lowFill ? 0.36 : 0.32; fillWorldPattern(c, pat, W, H, S, locked);
+            if (!lowFill) {
+                c.globalCompositeOperation = 'overlay';
+                c.globalAlpha = 0.14; fillWorldPattern(c, pat, W, H, S, locked);
+            }
+            c.globalCompositeOperation = 'source-over';
+            c.globalAlpha = 1;
+            drawWatercolorPageFrame(c, W, H, S, '248,242,230', 0.78, 58);
+        } else if (current === 'watercolor_wet') {
+            const pat = roughRagPattern(c);
+            const locked = lockPatternToWorld(pat, S);
+            c.globalCompositeOperation = 'destination-over';
+            c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
+            c.globalCompositeOperation = 'multiply';
+            c.globalAlpha = lowFill ? 0.44 : 0.40; fillWorldPattern(c, pat, W, H, S, locked);
+            if (!lowFill) {
+                c.globalCompositeOperation = 'overlay';
+                c.globalAlpha = 0.18; fillWorldPattern(c, pat, W, H, S, locked);
+            }
+            c.globalCompositeOperation = 'multiply';
+            c.globalAlpha = 1;
+            drawWatercolorPageFrame(c, W, H, S, '118,108,98', 0.34, 58);
+            c.globalCompositeOperation = 'source-over';
+            drawWatercolorPageFrame(c, W, H, S, '239,229,210', 0.48, 58);
         }
 
         c.restore();
     }
 
+    const THEME_COLORS = {
+        classic: '#2a180e',
+        mughal_royal: '#152847',
+        mughal_pahari: '#441d15',
+        watercolor_ink: '#2c241d',
+        watercolor_wet: '#1d2f3f',
+    };
+
     // ---------- Minimal Page Ground Calibration & Heritage Art-Style Picker UI ----------
     // Note: All visual craftsmanship now happens per-sprite inside the art itself — NO heavy CSS filter masks!
     const STYLE_CSS = `
-        body.gb-style-mughal_royal { background: #d4bf92 !important; }
-        body.gb-style-mughal_pahari { background: #e2d2ae !important; }
-        body.gb-style-watercolor_ink { background: #f6f0e2 !important; }
-        body.gb-style-watercolor_wet { background: #eae0cc !important; }
+        body.gb-style-mughal_royal {
+            background: #d4bf92 !important;
+            --primary: #1c3f73; --primary-dark: #122b52;
+            --brass: #e2b64c; --brass-light: #f5d782;
+            --wood-dark: #0f1e36; --wood-mid: #152847; --wood-light: #1e3a66;
+            --chuna: #f9f1de; --chuna-deep: #ebdcba; --chuna-border: #c9b58a;
+            --kashi: #1b6340;
+            --gb-topbar-top: #1e3a66; --gb-topbar-mid: #152847; --gb-topbar-bot: #0f1e36;
+            --gb-btn-top: #26487a; --gb-btn-bot: #162b4d;
+            --gb-card-top: #f9f1de; --gb-card-bot: #ebdcba; --gb-card-border: #1b345c;
+        }
+        body.gb-style-mughal_pahari {
+            background: #e2d2ae !important;
+            --primary: #9e3729; --primary-dark: #73251a;
+            --brass: #d4a24a; --brass-light: #efd084;
+            --wood-dark: #31130d; --wood-mid: #441d15; --wood-light: #5c281e;
+            --chuna: #f8edd6; --chuna-deep: #ead8b6; --chuna-border: #caa882;
+            --kashi: #3d6b52;
+            --gb-topbar-top: #5c281e; --gb-topbar-mid: #441d15; --gb-topbar-bot: #31130d;
+            --gb-btn-top: #6e3124; --gb-btn-bot: #471d15;
+            --gb-card-top: #f8edd6; --gb-card-bot: #ead8b6; --gb-card-border: #542319;
+        }
+        body.gb-style-watercolor_ink {
+            background: #f6f0e2 !important;
+            --primary: #2e6577; --primary-dark: #1f4856;
+            --brass: #c99a4b; --brass-light: #e6c37d;
+            --wood-dark: #201a15; --wood-mid: #2c241d; --wood-light: #3b3026;
+            --chuna: #fdfaf2; --chuna-deep: #f1ead9; --chuna-border: #cbbca4;
+            --kashi: #4b7d5e;
+            --gb-topbar-top: #3b3026; --gb-topbar-mid: #2c241d; --gb-topbar-bot: #201a15;
+            --gb-btn-top: #4c3e32; --gb-btn-bot: #30271f;
+            --gb-card-top: #fdfaf2; --gb-card-bot: #f1ead9; --gb-card-border: #4a3b2c;
+        }
+        body.gb-style-watercolor_wet {
+            background: #eae0cc !important;
+            --primary: #285b6a; --primary-dark: #1b414d;
+            --brass: #c49a56; --brass-light: #e3c485;
+            --wood-dark: #152330; --wood-mid: #1d2f3f; --wood-light: #283f52;
+            --chuna: #f6efe2; --chuna-deep: #e8dcc7; --chuna-border: #bfb29b;
+            --kashi: #3c6958;
+            --gb-topbar-top: #283f52; --gb-topbar-mid: #1d2f3f; --gb-topbar-bot: #152330;
+            --gb-btn-top: #334e66; --gb-btn-bot: #1f3344;
+            --gb-card-top: #f6efe2; --gb-card-bot: #e8dcc7; --gb-card-border: #243b4d;
+        }
 
         #gb-style-btn { position: relative; min-width: 32px; }
         #gb-style-btn.active {
-            border-color: #edd085 !important;
+            border-color: var(--brass-light, #edd085) !important;
             box-shadow: 0 0 0 1px rgba(237, 208, 133, 0.55) !important;
         }
         #gb-style-menu {
             position: fixed;
             top: calc(var(--gbx-top, 62px) + 8px);
-            left: 14px;
+            left: max(14px, env(safe-area-inset-left, 0px));
             width: 304px;
-            max-width: calc(100vw - 28px);
-            max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px);
-            max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px);
+            max-width: calc(100vw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+            max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
             overflow-y: auto;
             overflow-x: hidden;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            contain: layout style;
             box-sizing: border-box;
-            background: linear-gradient(180deg, #fbf4e6 0%, #efe2c8 100%);
-            border: 2px solid #4e311d;
+            background: linear-gradient(180deg, var(--gb-card-top, #fbf4e6) 0%, var(--gb-card-bot, #efe2c8) 100%);
+            border: 2px solid var(--gb-card-border, #4e311d);
             border-radius: 14px;
-            box-shadow: 0 14px 36px rgba(18, 10, 4, 0.45), 0 0 0 1px #d6a74a;
+            box-shadow: 0 14px 36px rgba(18, 10, 4, 0.45), 0 0 0 1px var(--brass, #d6a74a);
             z-index: 50;
             display: none;
-            color: #2a1b12;
+            color: var(--text-main, #2a1b12);
         }
+        #gb-style-menu::-webkit-scrollbar { display: none; }
         body.urdu #gb-style-menu {
             left: auto;
-            right: 14px;
-            max-height: calc(100vh - var(--gbx-top, 62px) - 308px);
-            max-height: calc(100dvh - var(--gbx-top, 62px) - 308px);
+            right: max(14px, env(safe-area-inset-right, 0px));
+            max-height: calc(100vh - var(--gbx-top, 62px) - 308px - env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--gbx-top, 62px) - 308px - env(safe-area-inset-bottom, 0px));
         }
         html.gbx-phone body.urdu #gb-style-menu {
-            left: 14px;
+            left: max(14px, env(safe-area-inset-left, 0px));
             right: auto;
-            max-height: calc(100vh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px);
-            max-height: calc(100dvh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px);
+            max-height: calc(100vh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px - env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px - env(safe-area-inset-bottom, 0px));
         }
         @media (max-height: 680px) {
             body.urdu #gb-style-menu {
-                left: 14px;
+                left: max(14px, env(safe-area-inset-left, 0px));
                 right: auto;
-                max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px);
-                max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px);
+                max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
+                max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
             }
         }
         #gb-style-menu.open { display: block; }
         .gb-sm-hdr {
-            background: linear-gradient(180deg, #3c2416 0%, #26160c 100%);
-            color: #edd085;
+            background: linear-gradient(180deg, var(--gb-topbar-top, #3c2416) 0%, var(--gb-topbar-bot, #26160c) 100%);
+            color: var(--brass-light, #edd085);
             padding: 9px 13px;
             font-family: Georgia, 'Palatino Linotype', serif;
             font-weight: 700;
             font-size: 0.9rem;
-            border-bottom: 2px solid #d6a74a;
+            border-bottom: 2px solid var(--brass, #d6a74a);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -21450,18 +21859,18 @@ const GBStyle = (function () {
             width: 100%;
             text-align: left;
             background: rgba(255, 252, 244, 0.86);
-            border: 1.5px solid #d3be97;
+            border: 1.5px solid var(--chuna-border, #d3be97);
             border-radius: 10px;
             padding: 8px 10px;
             cursor: pointer;
             transition: all 0.15s;
-            color: #2a1b12;
+            color: var(--text-main, #2a1b12);
         }
         body.urdu .gb-sm-item { text-align: right; }
-        .gb-sm-item:hover { background: #fffdf8; border-color: #1b6340; }
+        .gb-sm-item:hover { background: #fffdf8; border-color: var(--primary, #1b6340); }
         .gb-sm-item.active {
             background: linear-gradient(180deg, #e8f4ec 0%, #d8ecde 100%);
-            border-color: #1b6340;
+            border-color: var(--primary, #1b6340);
             box-shadow: inset 0 0 0 1px rgba(27, 99, 64, 0.25);
         }
         .gb-sm-swatch {
@@ -21470,12 +21879,12 @@ const GBStyle = (function () {
             width: 28px; height: 28px;
             border-radius: 7px;
             overflow: hidden;
-            border: 1.5px solid #593924;
+            border: 1.5px solid var(--gb-card-border, #593924);
             flex-shrink: 0;
         }
         .gb-sm-meta { display: flex; flex-direction: column; min-width: 0; }
-        .gb-sm-title { font-weight: 700; font-size: 0.82rem; color: #24150c; line-height: 1.25; }
-        .gb-sm-desc { font-size: 0.69rem; color: #6c5643; line-height: 1.25; margin-top: 2px; }
+        .gb-sm-title { font-weight: 700; font-size: 0.82rem; color: var(--text-main, #24150c); line-height: 1.25; }
+        .gb-sm-desc { font-size: 0.69rem; color: var(--text-muted, #6c5643); line-height: 1.25; margin-top: 2px; }
     `;
 
     function injectCSS() {
@@ -21490,6 +21899,14 @@ const GBStyle = (function () {
         const isUr = typeof state !== 'undefined' && state.language === 'ur';
         for (const s of STYLES) document.body.classList.remove('gb-style-' + s.id);
         if (current !== 'classic') document.body.classList.add('gb-style-' + current);
+
+        let metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (!metaTheme && document.head) {
+            metaTheme = document.createElement('meta');
+            metaTheme.name = 'theme-color';
+            document.head.appendChild(metaTheme);
+        }
+        if (metaTheme) metaTheme.setAttribute('content', THEME_COLORS[current] || THEME_COLORS.classic);
 
         const curSpec = STYLE_MAP[current] || STYLES[0];
         const btn = document.getElementById('gb-style-btn');
@@ -21623,10 +22040,24 @@ const GBStyle = (function () {
         }
     }
 
+    let visibilityWatcherAttached = false;
+    function attachVisibilityWatcher() {
+        if (visibilityWatcherAttached || typeof document === 'undefined') return;
+        visibilityWatcherAttached = true;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && isCoarseOrLowMem) {
+                releaseScratchCanvases();
+                releaseInactivePatterns(null);
+                releaseFrameCache();
+            }
+        }, { passive: true });
+    }
+
     function init() {
         injectCSS();
         mountControls();
         attachTopOffsetWatchers();
+        attachVisibilityWatcher();
         markTopOffsetDirty();
         syncUI();
         return true;
