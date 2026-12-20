@@ -4086,6 +4086,7 @@
                     }
 
                     if (window.GBX) GBX.drawGround(ctx, iso, x, y, tile);
+                    if (window.GBRadiance) GBRadiance.drawGround(ctx, iso, x, y, tile);
                     if (window.NDS) NDS.drawGround(ctx, iso, x, y, tile);
                     // OVERLAYS — v61 has custom power/water rendering
                     if (state.overlay !== 'None') {
@@ -4336,6 +4337,7 @@
 
             if (window.GBX) GBX.drawWorld(ctx);
             if (window.NDS) NDS.drawWorld(ctx);
+            if (window.GBRadiance) GBRadiance.drawWorld(ctx);
             drawDemolishParticles();
             ctx.restore();
 
@@ -4359,6 +4361,7 @@
 
             drawWeather(ctx, state.seasonIndex);
             if (window.GBX) GBX.drawScreen(ctx);
+            if (window.GBRadiance) GBRadiance.drawScreen(ctx);
             if (window.GBStyle) GBStyle.apply(ctx);
 
             if (window._gbRafId) cancelAnimationFrame(window._gbRafId);
@@ -20979,6 +20982,10 @@ const GBTheme = (function () {
                         <input type="checkbox" id="gb-ig-particles">
                     </div>
                     <div class="setting-row">
+                        <label for="gb-ig-radiance" data-en="Reciprocal GI & Water Reflections" data-ur="حقیقی روشنی اور پانی">Reciprocal GI & Water Reflections</label>
+                        <input type="checkbox" id="gb-ig-radiance">
+                    </div>
+                    <div class="setting-row">
                         <label for="gb-ig-autosave" data-en="Auto-Save" data-ur="خودکار محفوظ">Auto-Save</label>
                         <input type="checkbox" id="gb-ig-autosave">
                     </div>
@@ -21043,6 +21050,11 @@ const GBTheme = (function () {
             };
             bridgeCheckbox('gb-ig-particles', 'gbx-opt-particles');
             bridgeCheckbox('gb-ig-autosave', 'gbx-opt-autosave');
+            modal.querySelector('#gb-ig-radiance').addEventListener('change', (e) => {
+                if (window.GBRadiance && typeof GBRadiance.setEnabled === 'function') {
+                    GBRadiance.setEnabled(e.target.checked);
+                }
+            });
             modal.querySelector('#gb-ig-gfx').addEventListener('change', (e) => {
                 const src = document.getElementById('gbx-opt-gfx');
                 if (src) { src.value = e.target.value; src.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -21074,6 +21086,8 @@ const GBTheme = (function () {
             const srcAuto = document.getElementById('gbx-opt-autosave');
             const igAuto = modal.querySelector('#gb-ig-autosave');
             if (igAuto) igAuto.checked = srcAuto ? !!srcAuto.checked : true;
+            const igRad = modal.querySelector('#gb-ig-radiance');
+            if (igRad) igRad.checked = (window.GBRadiance && typeof GBRadiance.isEnabled === 'function') ? GBRadiance.isEnabled() : true;
         };
         const openSettingsModal = () => {
             closeAllModals('gb-settings-modal');
@@ -23739,6 +23753,1132 @@ window.GBMusic = GBMusic;
 GBMusic.init();
 
         // ===== end GBMusic =====
+
+        // ===== GBRadiance module (Reciprocal HRC GI + iso-native lighting & AgX) =====
+// =====================================================================
+// GBRadiance — Reciprocal Holographic Radiance Cascades + iso-native Lighting
+//   Integrates two complementary graphics architectures in pure, zero-dependency
+//   JavaScript + Canvas 2D (100% offline, cross-platform across Chrome, Firefox,
+//   Safari, iOS, Android, desktop & 4K without requiring WebGPU):
+//
+//   1. Orion Reed's Reciprocal HRC (orionreed.github.io/radiance/reciprocal-hrc/)
+//      - Exact Helmholtz reciprocity: light from p -> q equals light from q -> p
+//      - Bottom-up merge (`up`) + transpose adjoint distribution (`down`)
+//      - Tent averaging at even slopes to eliminate binary-slope spoke artifacts
+//      - Crofton cone measures & exact optical extinction Taylor series
+//      - Buildings act as physical occluders; trees act as translucent media;
+//        Pakistani lamps, Bhattas, Tandoors, Dhabas, Masjids & Mazars emit light
+//
+//   2. SamG-Coder's iso-native realism (github.com/SamG-Coder/iso-native)
+//      - Heightfield directional sun shadows with translucent foliage scattering
+//        (`LEAF_TRANSMISSION = 0.5`, inspired by `sun.slang` + `light.slang`)
+//      - Isometric water Fresnel sky sheen, HRC lantern ripple shimmer & soft
+//        flipped bank-building mirror reflections (`water.slang` + `ripples.slang`)
+//      - Exact AgX filmic tone mapping (`present.slang`, Sobotka / Wrensch)
+// =====================================================================
+const GBRadiance = (function () {
+    const OPT_KEY = 'gaonBanaoRadiance';
+    const CHORD_0 = 0.96043387;
+    const CHORD_1 = 1.3582586;
+    const LEAF_TRANSMISSION = 0.5;
+
+    let enabled = true;
+    try {
+        const sv = localStorage.getItem(OPT_KEY);
+        if (sv === '0' || sv === 'false') enabled = false;
+    } catch (e) { }
+
+    let debugView = 0; // 0 = normal, 1 = GI fluence, 2 = sun visibility, 3 = water reflections
+
+    // =========================================================================
+    // 1. EXACT AgX FILMIC TONE MAPPING (from iso-native present.slang)
+    // =========================================================================
+    function agx(r, g, b) {
+        const mr = r > 0 ? r : 0;
+        const mg = g > 0 ? g : 0;
+        const mb = b > 0 ? b : 0;
+        // Inset matrix (row-vector * matrix matching Slang mul(colour, inset))
+        const ix = Math.max(1e-10, mr * 0.842479062253094 + mg * 0.0784335999999992 + mb * 0.0792237451477643);
+        const iy = Math.max(1e-10, mr * 0.0423282422610123 + mg * 0.878468636469772 + mb * 0.0791661274605434);
+        const iz = Math.max(1e-10, mr * 0.0423756549057051 + mg * 0.0784336 + mb * 0.879142973793104);
+
+        const tone = (v) => {
+            let x = (Math.log2(v) + 12.47393) / 16.5;
+            if (x < 0) x = 0; else if (x > 1) x = 1;
+            const x2 = x * x;
+            const x4 = x2 * x2;
+            let y = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+            return y > 0 ? Math.pow(y, 1.2) : 0;
+        };
+
+        let yx = tone(ix);
+        let yy = tone(iy);
+        let yz = tone(iz);
+        const lum = 0.2126 * yx + 0.7152 * yy + 0.0722 * yz;
+        yx = lum + (yx - lum) * 1.08;
+        yy = lum + (yy - lum) * 1.08;
+        yz = lum + (yz - lum) * 1.08;
+
+        // Outset matrix
+        const ox = yx * 1.19687900512017 + yy * -0.0980208811401368 + yz * -0.0990297440797205;
+        const oy = yx * -0.0528968517574562 + yy * 1.15190312990417 + yz * -0.0989611768448433;
+        const oz = yx * -0.0529716355144438 + yy * -0.0980434501171241 + yz * 1.15107367264116;
+
+        return [
+            ox < 0 ? 0 : (ox > 1 ? 1 : ox),
+            oy < 0 ? 0 : (oy > 1 ? 1 : oy),
+            oz < 0 ? 0 : (oz > 1 ? 1 : oz),
+        ];
+    }
+
+    // =========================================================================
+    // 2. EXACT RECIPROCAL HRC 2D GLOBAL ILLUMINATION SOLVER (CPU Float32Array)
+    // =========================================================================
+    function hrcWeight(length, rise, bend, tent) {
+        if (rise > length || rise < -length || ((rise - bend) & 1) !== 0) return 0;
+        const absRise = rise < 0 ? -rise : rise;
+        const tented = tent && absRise >= 2 && absRise <= length - 2;
+        const k = bend < 0 ? -bend : bend;
+        if (k === 0) return tented ? 0.75 : 1.0;
+        if (k === 1) return 0.5;
+        return (k === 2 && tented) ? 0.125 : 0.0;
+    }
+
+    function hrcExtinction(opacity) {
+        if (opacity < 0.05) {
+            const o = opacity;
+            return o * (1 + o * (0.5 + o * (1 / 3 + o * (0.25 + o * (0.2 + o / 6)))));
+        }
+        return -Math.log(1 - opacity);
+    }
+
+    function buildCones(N, tent, samples) {
+        const S = samples || 4096;
+        const top = new Float64Array(2 * N + 1);
+        for (let t = 0; t < S; t++) {
+            const angle = (t + 0.5) * Math.PI / (2 * S) - Math.PI / 4;
+            const tanA = Math.tan(angle);
+            const a = N * (tanA + 1);
+            const o = Math.floor(a);
+            const absTan = tanA < 0 ? -tanA : tanA;
+            const w = Math.PI / (2 * S) / (CHORD_0 + (CHORD_1 - CHORD_0) * absTan);
+            if (o >= 0 && o <= 2 * N) top[o] += w * (o + 1 - a);
+            if (o + 1 >= 0 && o + 1 <= 2 * N) top[o + 1] += w * (a - o);
+        }
+        const byLen = new Map();
+        byLen.set(N, top);
+        for (let len = N; len > 1; len >>= 1) {
+            const parent = byLen.get(len);
+            const half = len >> 1;
+            const child = new Float64Array(2 * half + 1);
+            for (let i = -half; i <= half; i++) {
+                const ci = i + half;
+                for (let bend = -2; bend <= 2; bend++) {
+                    const rise = 2 * i + bend;
+                    const wt = hrcWeight(len, rise, bend, tent);
+                    if (wt === 0) continue;
+                    const pv = parent[rise + len];
+                    if (pv !== undefined) child[ci] += wt * pv;
+                }
+            }
+            byLen.set(half, child);
+        }
+        let total = 0;
+        for (let len = 1; len <= N; len <<= 1) total += 2 * len + 1;
+        const out = new Float32Array(total);
+        let ptr = 0;
+        for (let len = 1; len <= N; len <<= 1) {
+            const arr = byLen.get(len);
+            for (let j = 0; j < arr.length; j++) out[ptr++] = 2 * arr[j];
+        }
+        return out;
+    }
+
+    function coneOffsetFor(len) {
+        let log2 = 0, v = len;
+        while (v > 1) { v >>= 1; log2++; }
+        return 2 * len - 2 + log2;
+    }
+
+    class ReciprocalHRC {
+        constructor(N, tent) {
+            if (N < 4 || (N & (N - 1)) !== 0) throw new Error('ReciprocalHRC: N must be power of 2 >= 4');
+            this.N = N;
+            this.ROWS = N + 1;
+            this.tent = !!tent;
+            this.scene = new Float32Array(N * N * 4);
+            this.fluence = new Float32Array(N * N * 4);
+            this.cones = buildCones(N, this.tent, N <= 32 ? 2048 : 4096);
+            this.coneOffsets = new Map();
+            // Precompute leaves: (chord * N + col) * N + row -> 5 floats (r, g, b, T, slope)
+            this.leaves = new Float32Array(2 * N * N * 5);
+            // Kept rays: per level len in {2, 4, ..., N/2}, 4 floats (rad.xyz, T)
+            this.kept = new Map();
+            this.other = new Map();
+            // Adjoints: per level len in {1, 2, ..., N/2}, 6 floats (g.xyz, h.xyz)
+            this.adjoint = new Map();
+
+            let maxLevelSlots = 0;
+            for (let len = 1; len < N; len <<= 1) {
+                const slots = (N / len) * (2 * len + 1) * this.ROWS;
+                if (slots > maxLevelSlots) maxLevelSlots = slots;
+                this.coneOffsets.set(len, coneOffsetFor(len));
+                if (len >= 2) {
+                    this.kept.set(len, new Float32Array(slots * 4));
+                }
+                this.adjoint.set(len, new Float32Array(slots * 6));
+            }
+            this.coneOffsets.set(N, coneOffsetFor(N));
+            // Ping-pong `other` buffers (need 4 floats/slot)
+            this.otherBuf0 = new Float32Array(maxLevelSlots * 4);
+            this.otherBuf1 = new Float32Array(maxLevelSlots * 4);
+        }
+
+        solve() {
+            const N = this.N;
+            const ROWS = this.ROWS;
+            const tent = this.tent;
+            const scene = this.scene;
+            const leaves = this.leaves;
+            const cones = this.cones;
+            const fluence = this.fluence;
+
+            fluence.fill(0);
+
+            for (let orientation = 0; orientation < 2; orientation++) {
+                // ---- Pass 1: Leaf half-pixels ----
+                for (let chord = 0; chord < 2; chord++) {
+                    const chLen = chord === 0 ? CHORD_0 : CHORD_1;
+                    const halfLen = 0.5 * chLen;
+                    const chordBase = chord * N * N;
+                    for (let col = 0; col < N; col++) {
+                        const colBase = chordBase + col * N;
+                        for (let row = 0; row < N; row++) {
+                            const sIdx = orientation === 0 ? (col * N + row) * 4 : (row * N + col) * 4;
+                            const sr = scene[sIdx];
+                            const sg = scene[sIdx + 1];
+                            const sb = scene[sIdx + 2];
+                            const op = scene[sIdx + 3];
+                            const lIdx = (colBase + row) * 5;
+                            if (op >= 1.0) {
+                                leaves[lIdx] = sr;
+                                leaves[lIdx + 1] = sg;
+                                leaves[lIdx + 2] = sb;
+                                leaves[lIdx + 3] = 0.0;
+                                leaves[lIdx + 4] = 0.0;
+                            } else if (op <= 0.0) {
+                                leaves[lIdx] = 0.0;
+                                leaves[lIdx + 1] = 0.0;
+                                leaves[lIdx + 2] = 0.0;
+                                leaves[lIdx + 3] = 1.0;
+                                leaves[lIdx + 4] = halfLen;
+                            } else {
+                                const ext = hrcExtinction(op);
+                                const x = ext * halfLen;
+                                const T = Math.exp(-x);
+                                const g = x < 0.1
+                                    ? (1 - x * 0.5 * (1 - x / 3 * (1 - x * 0.25 * (1 - x * 0.2 * (1 - x / 6)))))
+                                    : (1 - T) / x;
+                                const em = x * g;
+                                leaves[lIdx] = sr * em;
+                                leaves[lIdx + 1] = sg * em;
+                                leaves[lIdx + 2] = sb * em;
+                                leaves[lIdx + 3] = T;
+                                leaves[lIdx + 4] = halfLen * g;
+                            }
+                        }
+                    }
+                }
+
+                // ---- Pass 2: Bottom-up merge (`up`) ----
+                let lvlIdx = 0;
+                for (let len = 2; len < N; len <<= 1, lvlIdx++) {
+                    const h = len >> 1;
+                    const blocks = N / len;
+                    const rises = 2 * len + 1;
+                    const childRises = 2 * h + 1;
+                    const keptOut = this.kept.get(len);
+                    const otherOut = (lvlIdx & 1) === 0 ? this.otherBuf0 : this.otherBuf1;
+                    const otherIn = (lvlIdx & 1) === 0 ? this.otherBuf1 : this.otherBuf0;
+                    const keptIn = h >= 2 ? this.kept.get(h) : null;
+                    const isTop = (len << 1) === N;
+
+                    for (let block = 0; block < blocks; block++) {
+                        const first = (block & 1) === 0;
+                        const c0 = block << 1;
+                        const c1 = c0 + 1;
+                        for (let rIdx = 0; rIdx < rises; rIdx++) {
+                            const rise = rIdx - len;
+                            const outSlotBase = (block * rises + rIdx) * ROWS;
+                            const absRise = rise < 0 ? -rise : rise;
+                            const tented = tent && absRise >= 2 && absRise <= len - 2;
+
+                            for (let row = 0; row < ROWS; row++) {
+                                let sumF0 = 0, sumF1 = 0, sumF2 = 0;
+                                let sumB0 = 0, sumB1 = 0, sumB2 = 0;
+                                let sumT = 0;
+
+                                for (let bend = -2; bend <= 2; bend++) {
+                                    if (((rise - bend) & 1) !== 0) continue;
+                                    const k = bend < 0 ? -bend : bend;
+                                    let w = 0;
+                                    if (k === 0) w = tented ? 0.75 : 1.0;
+                                    else if (k === 1) w = 0.5;
+                                    else if (k === 2 && tented) w = 0.125;
+                                    if (w === 0) continue;
+
+                                    const a = (rise - bend) >> 1;
+                                    const bRise = rise - a;
+                                    if (a > h || a < -h || bRise > h || bRise < -h) continue;
+                                    const midRow = (row + a + ROWS + ROWS) % ROWS;
+
+                                    let pF0, pF1, pF2, pB0, pB1, pB2, pT;
+                                    let qF0, qF1, qF2, qB0, qB1, qB2, qT;
+
+                                    if (h === 1) {
+                                        // Child 0 (even block c0)
+                                        const chA = a < 0 ? -a : a;
+                                        const lp0 = (chA * N + c0) * N;
+                                        if (row < N) {
+                                            const i0 = (lp0 + row) * 5;
+                                            pF0 = leaves[i0]; pF1 = leaves[i0 + 1]; pF2 = leaves[i0 + 2]; pT = leaves[i0 + 3];
+                                        } else {
+                                            pF0 = pF1 = pF2 = 0; pT = 0;
+                                        }
+                                        const pEnd = (row + a + ROWS + ROWS) % ROWS;
+                                        let pq0 = 0, pq1 = 0, pq2 = 0, pqT = 0;
+                                        if (pEnd < N) {
+                                            const i1 = (lp0 + pEnd) * 5;
+                                            pq0 = leaves[i1]; pq1 = leaves[i1 + 1]; pq2 = leaves[i1 + 2]; pqT = leaves[i1 + 3];
+                                        }
+                                        const t0 = pT, r0 = pF0, r1 = pF1, r2 = pF2;
+                                        pF0 = pq0 + pqT * r0; pF1 = pq1 + pqT * r1; pF2 = pq2 + pqT * r2;
+                                        pB0 = r0 + t0 * pq0;  pB1 = r1 + t0 * pq1;  pB2 = r2 + t0 * pq2;
+                                        pT = t0 * pqT;
+
+                                        // Child 1 (odd block c1)
+                                        const chB = bRise < 0 ? -bRise : bRise;
+                                        const lq0 = (chB * N + c1) * N;
+                                        if (midRow < N) {
+                                            const j0 = (lq0 + midRow) * 5;
+                                            qF0 = leaves[j0]; qF1 = leaves[j0 + 1]; qF2 = leaves[j0 + 2]; qT = leaves[j0 + 3];
+                                        } else {
+                                            qF0 = qF1 = qF2 = 0; qT = 0;
+                                        }
+                                        const qEnd = (midRow + bRise + ROWS + ROWS) % ROWS;
+                                        let qq0 = 0, qq1 = 0, qq2 = 0, qqT = 0;
+                                        if (qEnd < N) {
+                                            const j1 = (lq0 + qEnd) * 5;
+                                            qq0 = leaves[j1]; qq1 = leaves[j1 + 1]; qq2 = leaves[j1 + 2]; qqT = leaves[j1 + 3];
+                                        }
+                                        const qt0 = qT, qr0 = qF0, qr1 = qF1, qr2 = qF2;
+                                        qF0 = qq0 + qqT * qr0; qF1 = qq1 + qqT * qr1; qF2 = qq2 + qqT * qr2;
+                                        qB0 = qr0 + qt0 * qq0; qB1 = qr1 + qt0 * qq1; qB2 = qr2 + qt0 * qq2;
+                                        qT = qt0 * qqT;
+                                    } else {
+                                        const si0 = ((c0 * childRises + (a + h)) * ROWS + row) * 4;
+                                        // c0 is always even -> kept=F, other=B
+                                        pF0 = keptIn[si0]; pF1 = keptIn[si0 + 1]; pF2 = keptIn[si0 + 2]; pT = keptIn[si0 + 3];
+                                        pB0 = otherIn[si0]; pB1 = otherIn[si0 + 1]; pB2 = otherIn[si0 + 2];
+
+                                        const si1 = ((c1 * childRises + (bRise + h)) * ROWS + midRow) * 4;
+                                        // c1 is always odd -> kept=B, other=F
+                                        qB0 = keptIn[si1]; qB1 = keptIn[si1 + 1]; qB2 = keptIn[si1 + 2]; qT = keptIn[si1 + 3];
+                                        qF0 = otherIn[si1]; qF1 = otherIn[si1 + 1]; qF2 = otherIn[si1 + 2];
+                                    }
+
+                                    // over(p, q)
+                                    sumF0 += w * (qF0 + qT * pF0);
+                                    sumF1 += w * (qF1 + qT * pF1);
+                                    sumF2 += w * (qF2 + qT * pF2);
+                                    sumB0 += w * (pB0 + pT * qB0);
+                                    sumB1 += w * (pB1 + pT * qB1);
+                                    sumB2 += w * (pB2 + pT * qB2);
+                                    sumT += w * (pT * qT);
+                                }
+
+                                const oi = (outSlotBase + row) * 4;
+                                if (first) {
+                                    keptOut[oi] = sumF0;
+                                    keptOut[oi + 1] = sumF1;
+                                    keptOut[oi + 2] = sumF2;
+                                    keptOut[oi + 3] = sumT;
+                                    if (!isTop) {
+                                        otherOut[oi] = sumB0;
+                                        otherOut[oi + 1] = sumB1;
+                                        otherOut[oi + 2] = sumB2;
+                                        otherOut[oi + 3] = 0;
+                                    }
+                                } else {
+                                    keptOut[oi] = sumB0;
+                                    keptOut[oi + 1] = sumB1;
+                                    keptOut[oi + 2] = sumB2;
+                                    keptOut[oi + 3] = sumT;
+                                    if (!isTop) {
+                                        otherOut[oi] = sumF0;
+                                        otherOut[oi + 1] = sumF1;
+                                        otherOut[oi + 2] = sumF2;
+                                        otherOut[oi + 3] = 0;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---- Pass 3: Transpose adjoint distribution (`down`) ----
+                for (let len = N >> 1; len >= 1; len >>= 1) {
+                    const P = len << 1;
+                    const blocks = N / len;
+                    const rises = 2 * len + 1;
+                    const parentRises = 2 * P + 1;
+                    const adjOut = this.adjoint.get(len);
+                    const isTop = P === N;
+                    const adjIn = isTop ? null : this.adjoint.get(P);
+                    const sibKept = len >= 2 ? this.kept.get(len) : null;
+                    const pConeOff = this.coneOffsets.get(P) + P;
+
+                    for (let block = 0; block < blocks; block++) {
+                        const even = (block & 1) === 0;
+                        const sibBlock = even ? block + 1 : block - 1;
+                        const pBlock = block >> 1;
+
+                        for (let aIdx = 0; aIdx < rises; aIdx++) {
+                            const a = aIdx - len;
+                            const outSlotBase = (block * rises + aIdx) * ROWS;
+
+                            for (let row = 0; row < ROWS; row++) {
+                                let g0 = 0, g1 = 0, g2 = 0;
+                                let h0 = 0, h1 = 0, h2 = 0;
+
+                                for (let bend = -2; bend <= 2; bend++) {
+                                    const rise = 2 * a + bend;
+                                    if (rise > P || rise < -P) continue;
+                                    const absRise = rise < 0 ? -rise : rise;
+                                    const tented = tent && absRise >= 2 && absRise <= P - 2;
+                                    const k = bend < 0 ? -bend : bend;
+                                    let w = 0;
+                                    if (k === 0) w = tented ? 0.75 : 1.0;
+                                    else if (k === 1) w = 0.5;
+                                    else if (k === 2 && tented) w = 0.125;
+                                    if (w === 0) continue;
+
+                                    const bRise = rise - a;
+                                    if (bRise > len || bRise < -len) continue;
+                                    const cVal = cones[pConeOff + rise];
+
+                                    if (even) {
+                                        const midRow = (row + a + ROWS + ROWS) % ROWS;
+                                        let q0, q1, q2, qT;
+                                        if (len === 1) {
+                                            const chB = bRise < 0 ? -bRise : bRise;
+                                            const lq0 = (chB * N + sibBlock) * N;
+                                            let r0 = 0, r1 = 0, r2 = 0, rt = 0;
+                                            if (midRow < N) {
+                                                const j0 = (lq0 + midRow) * 5;
+                                                r0 = leaves[j0]; r1 = leaves[j0 + 1]; r2 = leaves[j0 + 2]; rt = leaves[j0 + 3];
+                                            }
+                                            const qEnd = (midRow + bRise + ROWS + ROWS) % ROWS;
+                                            let qq0 = 0, qq1 = 0, qq2 = 0, qqT = 0;
+                                            if (qEnd < N) {
+                                                const j1 = (lq0 + qEnd) * 5;
+                                                qq0 = leaves[j1]; qq1 = leaves[j1 + 1]; qq2 = leaves[j1 + 2]; qqT = leaves[j1 + 3];
+                                            }
+                                            // sibling(odd) -> B
+                                            q0 = r0 + rt * qq0; q1 = r1 + rt * qq1; q2 = r2 + rt * qq2; qT = rt * qqT;
+                                        } else {
+                                            const si = ((sibBlock * rises + (bRise + len)) * ROWS + midRow) * 4;
+                                            q0 = sibKept[si]; q1 = sibKept[si + 1]; q2 = sibKept[si + 2]; qT = sibKept[si + 3];
+                                        }
+                                        let mg0 = 0, mg1 = 0, mg2 = 0, mh0 = 0, mh1 = 0, mh2 = 0;
+                                        if (!isTop) {
+                                            const mi = ((pBlock * parentRises + (rise + P)) * ROWS + row) * 6;
+                                            mg0 = adjIn[mi]; mg1 = adjIn[mi + 1]; mg2 = adjIn[mi + 2];
+                                            mh0 = adjIn[mi + 3]; mh1 = adjIn[mi + 4]; mh2 = adjIn[mi + 5];
+                                        }
+                                        g0 += w * (cVal * q0 + qT * mg0);
+                                        g1 += w * (cVal * q1 + qT * mg1);
+                                        g2 += w * (cVal * q2 + qT * mg2);
+                                        h0 += w * mh0;
+                                        h1 += w * mh1;
+                                        h2 += w * mh2;
+                                    } else {
+                                        const start = (row - bRise + ROWS + ROWS) % ROWS;
+                                        let p0, p1, p2, pT;
+                                        if (len === 1) {
+                                            const chB = bRise < 0 ? -bRise : bRise;
+                                            const lp0 = (chB * N + sibBlock) * N;
+                                            let r0 = 0, r1 = 0, r2 = 0, rt = 0;
+                                            if (start < N) {
+                                                const j0 = (lp0 + start) * 5;
+                                                r0 = leaves[j0]; r1 = leaves[j0 + 1]; r2 = leaves[j0 + 2]; rt = leaves[j0 + 3];
+                                            }
+                                            const pEnd = (start + bRise + ROWS + ROWS) % ROWS;
+                                            let pq0 = 0, pq1 = 0, pq2 = 0, pqT = 0;
+                                            if (pEnd < N) {
+                                                const j1 = (lp0 + pEnd) * 5;
+                                                pq0 = leaves[j1]; pq1 = leaves[j1 + 1]; pq2 = leaves[j1 + 2]; pqT = leaves[j1 + 3];
+                                            }
+                                            // sibling(even) -> F
+                                            p0 = pq0 + pqT * r0; p1 = pq1 + pqT * r1; p2 = pq2 + pqT * r2; pT = rt * pqT;
+                                        } else {
+                                            const si = ((sibBlock * rises + (bRise + len)) * ROWS + start) * 4;
+                                            p0 = sibKept[si]; p1 = sibKept[si + 1]; p2 = sibKept[si + 2]; pT = sibKept[si + 3];
+                                        }
+                                        let mg0 = 0, mg1 = 0, mg2 = 0, mh0 = 0, mh1 = 0, mh2 = 0;
+                                        if (!isTop) {
+                                            const mi = ((pBlock * parentRises + (rise + P)) * ROWS + start) * 6;
+                                            mg0 = adjIn[mi]; mg1 = adjIn[mi + 1]; mg2 = adjIn[mi + 2];
+                                            mh0 = adjIn[mi + 3]; mh1 = adjIn[mi + 4]; mh2 = adjIn[mi + 5];
+                                        }
+                                        g0 += w * mg0;
+                                        g1 += w * mg1;
+                                        g2 += w * mg2;
+                                        h0 += w * (cVal * p0 + pT * mh0);
+                                        h1 += w * (cVal * p1 + pT * mh1);
+                                        h2 += w * (cVal * p2 + pT * mh2);
+                                    }
+                                }
+
+                                const ai = (outSlotBase + row) * 6;
+                                adjOut[ai] = g0;
+                                adjOut[ai + 1] = g1;
+                                adjOut[ai + 2] = g2;
+                                adjOut[ai + 3] = h0;
+                                adjOut[ai + 4] = h1;
+                                adjOut[ai + 5] = h2;
+                            }
+                        }
+                    }
+                }
+
+                // ---- Pass 4: Pixel fluence accumulation ----
+                const adj1 = this.adjoint.get(1);
+                const k0 = cones[0];
+                const k1 = cones[1];
+                const k2 = cones[2];
+                const kArr = [k0, k1, k2];
+
+                for (let col = 0; col < N; col++) {
+                    for (let row = 0; row < N; row++) {
+                        const i0 = (col * N + row) * 5;
+                        const i1 = (N * N + col * N + row) * 5;
+                        const slope0 = leaves[i0 + 4];
+                        const slope1 = leaves[i1 + 4];
+                        let s0 = 0, s1 = 0, s2 = 0;
+
+                        for (let a = -1; a <= 1; a++) {
+                            const kv = kArr[a + 1];
+                            const absA = a < 0 ? -a : a;
+                            const mSlope = absA === 0 ? slope0 : slope1;
+                            const mi = ((col * 3 + (a + 1)) * ROWS + row) * 6;
+                            const mg0 = adj1[mi], mg1 = adj1[mi + 1], mg2 = adj1[mi + 2];
+                            const mh0 = adj1[mi + 3], mh1 = adj1[mi + 4], mh2 = adj1[mi + 5];
+
+                            const nextRow = (row + a + ROWS + ROWS) % ROWS;
+                            let nr0 = 0, nr1 = 0, nr2 = 0, nT = 0;
+                            if (nextRow < N) {
+                                const jn = ((absA * N + col) * N + nextRow) * 5;
+                                nr0 = leaves[jn]; nr1 = leaves[jn + 1]; nr2 = leaves[jn + 2]; nT = leaves[jn + 3];
+                            }
+                            const left0 = kv * nr0 + nT * mg0 + mh0;
+                            const left1 = kv * nr1 + nT * mg1 + mh1;
+                            const left2 = kv * nr2 + nT * mg2 + mh2;
+
+                            const start = (row - a + ROWS + ROWS) % ROWS;
+                            const ni = ((col * 3 + (a + 1)) * ROWS + start) * 6;
+                            const ng0 = adj1[ni], ng1 = adj1[ni + 1], ng2 = adj1[ni + 2];
+                            const nh0 = adj1[ni + 3], nh1 = adj1[ni + 4], nh2 = adj1[ni + 5];
+                            let br0 = 0, br1 = 0, br2 = 0, bT = 0;
+                            if (start < N) {
+                                const jb = ((absA * N + col) * N + start) * 5;
+                                br0 = leaves[jb]; br1 = leaves[jb + 1]; br2 = leaves[jb + 2]; bT = leaves[jb + 3];
+                            }
+                            const right0 = ng0 + kv * br0 + bT * nh0;
+                            const right1 = ng1 + kv * br1 + bT * nh1;
+                            const right2 = ng2 + kv * br2 + bT * nh2;
+
+                            s0 += (left0 + right0) * mSlope;
+                            s1 += (left1 + right1) * mSlope;
+                            s2 += (left2 + right2) * mSlope;
+                        }
+
+                        const own = k1 * 4.0 * (0.5 * CHORD_0 - slope0) + (k0 + k2) * 4.0 * (0.5 * CHORD_1 - slope1);
+                        const matIdx = orientation === 0 ? (col * N + row) * 4 : (row * N + col) * 4;
+                        const wIdx = orientation === 0 ? (col * N + row) * 4 : (row * N + col) * 4;
+                        const v0 = 0.5 * (s0 + own * scene[matIdx]);
+                        const v1 = 0.5 * (s1 + own * scene[matIdx + 1]);
+                        const v2 = 0.5 * (s2 + own * scene[matIdx + 2]);
+                        if (orientation === 0) {
+                            fluence[wIdx] = v0;
+                            fluence[wIdx + 1] = v1;
+                            fluence[wIdx + 2] = v2;
+                        } else {
+                            const r = fluence[wIdx] + v0;
+                            const g = fluence[wIdx + 1] + v1;
+                            const b = fluence[wIdx + 2] + v2;
+                            fluence[wIdx] = r;
+                            fluence[wIdx + 1] = g;
+                            fluence[wIdx + 2] = b;
+                            fluence[wIdx + 3] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                        }
+                    }
+                }
+            }
+            return fluence;
+        }
+    }
+
+    // =========================================================================
+    // 3. STATE, CACHES & PAKISTANI BUILDING RADIOMETRY
+    // =========================================================================
+    let solver = null;
+    let solverN = 0;
+    let solverTent = false;
+    let radCv = null;
+    let radCtx = null;
+    let radImg = null;
+
+    let heightMap = null;
+    let foliageMap = null;
+    let sunVis = null;
+    let leafTint = null;
+    let mapSize = 0;
+    let lastGridVer = -1;
+    let lastSolveTime = -999;
+    let lastSolveClock = 0;
+    let lastSolveGfx = -1;
+    let lastStats = { N: 0, tent: false, solveMs: 0, emitters: 0, occluders: 0 };
+
+    const isCoarseOrLowMem = (() => {
+        try {
+            if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
+            if (navigator.deviceMemory && navigator.deviceMemory <= 4) return true;
+        } catch (e) { }
+        return false;
+    })();
+
+    const FIRE_BLDS = new Set(['Bhatta', 'Tandoor']);
+    const SANCTUARY_BLDS = new Set(['Masjid', 'GrandMasjid', 'Mazar']);
+    const BAZAAR_BLDS = new Set(['Dhaba', 'Chowk', 'Baithak', 'Stall', 'Shop', 'Market', 'Mall', 'Bank']);
+    const HOME_CIVIC_BLDS = new Set(['Haveli', 'PakkaGhar', 'KachaGhar', 'MudHut', 'House', 'SmallApt', 'BigApt', 'Skyscraper', 'Maktab', 'School', 'University', 'Clinic', 'Hospital', 'Chowki', 'Thana', 'BusStop']);
+    const LIT_ROADS = new Set(['Street', 'Road', 'MainRoad', 'Highway', 'Bridge']);
+    const FOLIAGE_BLDS = new Set(['Park', 'Garden', 'Park2x1', 'Park2x2', 'Park3x3', 'Park4x4', 'Park5x5', 'Garden2x1', 'Garden2x2', 'Tree']);
+
+    function nextPow2(v) {
+        let p = 16;
+        while (p < v && p < 64) p <<= 1;
+        return p;
+    }
+
+    function gfxLevel() {
+        try {
+            if (window.GBX && typeof GBX._gfx === 'function') {
+                const l = GBX._gfx().level;
+                return typeof l === 'number' ? l : 2;
+            }
+        } catch (e) { }
+        return 2;
+    }
+
+    function currentDarkness(t) {
+        try {
+            if (window.GBX && typeof GBX._gfx === 'function') return GBX._gfx().darkness(t);
+        } catch (e) { }
+        if (t >= 7 && t <= 17.5) return 0;
+        if (t > 17.5) return Math.min(1, (t - 17.5) / 3);
+        return Math.min(1, (7 - t) / 2.5);
+    }
+
+    function ensureBuffers(gs, lvl) {
+        const wantN = (lvl >= 2 && !isCoarseOrLowMem && gs > 32) ? 64 : Math.min(64, Math.max(32, nextPow2(gs)));
+        const wantTent = lvl >= 2 && !isCoarseOrLowMem;
+        if (!solver || solverN !== wantN || solverTent !== wantTent) {
+            solver = new ReciprocalHRC(wantN, wantTent);
+            solverN = wantN;
+            solverTent = wantTent;
+            if (!radCv) {
+                radCv = document.createElement('canvas');
+                radCtx = radCv.getContext('2d');
+            }
+            radCv.width = gs;
+            radCv.height = gs;
+            radImg = radCtx.createImageData(gs, gs);
+        }
+        if (mapSize !== gs) {
+            mapSize = gs;
+            heightMap = new Float32Array(gs * gs);
+            foliageMap = new Float32Array(gs * gs);
+            sunVis = new Float32Array(gs * gs);
+            leafTint = new Float32Array(gs * gs);
+            if (radCv) {
+                radCv.width = gs;
+                radCv.height = gs;
+                radImg = radCtx.createImageData(gs, gs);
+            }
+            lastGridVer = -1;
+        }
+    }
+
+    function estimateHeight(b, lightHMap) {
+        if (!b || b === 'None') return 0;
+        if (FOLIAGE_BLDS.has(b)) return 1.1;
+        if (LIT_ROADS.has(b) || b === 'DirtPath' || b === 'Farm' || b === 'IrrigatedFarm' || b === 'SportsGround') return 0.12;
+        if (lightHMap && lightHMap[b] > 0) return Math.max(0.7, lightHMap[b] / 26);
+        if (b === 'Skyscraper') return 4.2;
+        if (b === 'BigApt' || b === 'WaterTower' || b === 'GrandMasjid') return 2.8;
+        if (b === 'SmallApt' || b === 'Mall' || b === 'Factory' || b === 'Haveli' || b === 'Bhatta' || b === 'Hospital') return 2.2;
+        if (b === 'PakkaGhar' || b === 'School' || b === 'University' || b === 'Masjid' || b === 'Mazar') return 1.5;
+        return 1.0;
+    }
+
+    function buildHeightAndSun(gs, tm, gv) {
+        const meta = (window.GBX && GBX._meta) ? GBX._meta() : null;
+        const lightH = meta ? meta.LIGHT_H : null;
+
+        if (lastGridVer !== gv) {
+            heightMap.fill(0);
+            foliageMap.fill(0);
+            for (let y = 0; y < gs; y++) {
+                const row = state.grid[y];
+                if (!row) continue;
+                for (let x = 0; x < gs; x++) {
+                    const t = row[x];
+                    const b = t ? t.building : 'None';
+                    const i = y * gs + x;
+                    if (FOLIAGE_BLDS.has(b)) {
+                        heightMap[i] = 1.05;
+                        foliageMap[i] = 1.0;
+                    } else {
+                        heightMap[i] = estimateHeight(b, lightH);
+                    }
+                }
+            }
+            if (typeof entities !== 'undefined' && entities && entities.trees) {
+                for (let k = 0; k < entities.trees.length; k++) {
+                    const tr = entities.trees[k];
+                    const tx = Math.floor(tr.x);
+                    const ty = Math.floor(tr.y);
+                    if (tx >= 0 && tx < gs && ty >= 0 && ty < gs) {
+                        const i = ty * gs + tx;
+                        if (heightMap[i] < 0.9) heightMap[i] = 0.95;
+                        foliageMap[i] = 1.0;
+                    }
+                }
+            }
+        }
+
+        // Sun direction from time of day (6:00 sunrise East -> 12:15 zenith -> 18:30 sunset West)
+        const dk = currentDarkness(tm);
+        if (dk >= 0.88) {
+            sunVis.fill(1.0);
+            leafTint.fill(0.0);
+            return;
+        }
+        const dayFrac = Math.max(0.04, Math.min(0.96, (tm - 5.5) / 13.0));
+        const elev = Math.max(0.18, Math.sin(dayFrac * Math.PI) * 1.15);
+        const az = (dayFrac - 0.5) * 2.0; // -1 east -> 0 south-midday -> +1 west
+        // Ray marches FROM tile TOWARD the sun
+        const sx = -az * 0.95;
+        const sy = -0.35;
+        const sLen = Math.hypot(sx, sy) || 1;
+        const dx = sx / sLen;
+        const dy = sy / sLen;
+        const dz = Math.tan(elev);
+
+        for (let y = 0; y < gs; y++) {
+            for (let x = 0; x < gs; x++) {
+                const i = y * gs + x;
+                const h0 = heightMap[i];
+                let vis = 1.0;
+                let leafHit = 0.0;
+                for (let step = 1; step <= 6; step++) {
+                    const nx = Math.round(x + dx * step);
+                    const ny = Math.round(y + dy * step);
+                    if (nx < 0 || nx >= gs || ny < 0 || ny >= gs) break;
+                    const ni = ny * gs + nx;
+                    const rayH = h0 + step * dz * 0.58;
+                    const occH = heightMap[ni];
+                    if (occH > rayH + 0.08) {
+                        const isLeaf = foliageMap[ni] > 0.5;
+                        if (isLeaf) {
+                            // Thin leaves transmit warm dappled light (iso-native LEAF_TRANSMISSION = 0.5)
+                            vis *= LEAF_TRANSMISSION;
+                            leafHit = Math.min(1, leafHit + 0.55);
+                        } else {
+                            vis *= 0.28;
+                            break;
+                        }
+                    }
+                }
+                sunVis[i] = vis;
+                leafTint[i] = leafHit;
+            }
+        }
+    }
+
+    function solveScene(gs, tm, gv, nowMs, lvl) {
+        const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+        const N = solver.N;
+        const scene = solver.scene;
+        scene.fill(0);
+
+        const dk = currentDarkness(tm);
+        const flicker = 0.94 + 0.06 * Math.sin(nowMs * 0.0085);
+        const nightGain = 0.14 + 1.35 * dk; // subtle warmth at golden hour, rich glow at night
+        let emitters = 0;
+        let occluders = 0;
+
+        for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+                const idx = (y * N + x) * 4;
+                if (x >= gs || y >= gs) {
+                    // Dark opaque padding outside map bounds
+                    scene[idx + 3] = 1.0;
+                    continue;
+                }
+                const t = state.grid[y][x];
+                const b = t ? t.building : 'None';
+                if (!b || b === 'None') {
+                    if (foliageMap[y * gs + x] > 0.5) {
+                        scene[idx + 3] = 0.26; // semi-transparent tree canopy
+                    }
+                    continue;
+                }
+                if (FOLIAGE_BLDS.has(b)) {
+                    scene[idx + 3] = 0.22;
+                    continue;
+                }
+                if (LIT_ROADS.has(b)) {
+                    const isLit = ((x + y) & 1) === 0 || b === 'MainRoad' || b === 'Bridge';
+                    if (isLit && dk > 0.08) {
+                        const g = 0.72 * nightGain;
+                        scene[idx] = 1.0 * g;
+                        scene[idx + 1] = 0.72 * g;
+                        scene[idx + 2] = 0.34 * g;
+                        scene[idx + 3] = 0.16;
+                        emitters++;
+                    }
+                    continue;
+                }
+                if (b === 'DirtPath' || b === 'Farm' || b === 'IrrigatedFarm' || b === 'SportsGround') continue;
+
+                // Solid building occluder with culturally accurate Pakistani light emission
+                let op = 0.72;
+                let er = 0, eg = 0, eb = 0;
+                if (FIRE_BLDS.has(b)) {
+                    op = 0.84;
+                    const g = (1.65 + 0.9 * dk) * flicker;
+                    er = 2.1 * g; eg = 0.78 * g; eb = 0.2 * g;
+                    emitters++;
+                } else if (SANCTUARY_BLDS.has(b)) {
+                    op = 0.86;
+                    const g = 1.15 * nightGain;
+                    er = 1.28 * g; eg = 1.32 * g; eb = 0.78 * g;
+                    emitters++;
+                } else if (BAZAAR_BLDS.has(b)) {
+                    op = 0.78;
+                    const g = 1.25 * nightGain * (b === 'Dhaba' ? flicker : 1);
+                    er = 1.6 * g; eg = 1.04 * g; eb = 0.42 * g;
+                    emitters++;
+                } else if (HOME_CIVIC_BLDS.has(b)) {
+                    op = (b === 'Haveli' || b === 'BigApt' || b === 'Skyscraper' || b === 'Hospital') ? 0.88 : 0.72;
+                    const g = 0.88 * nightGain;
+                    er = 1.05 * g; eg = 0.76 * g; eb = 0.36 * g;
+                    emitters++;
+                } else if (b === 'Workshop' || b === 'Factory' || b === 'DieselGenerator') {
+                    op = 0.86;
+                    const g = 0.95 * nightGain;
+                    er = 1.35 * g; eg = 0.82 * g; eb = 0.34 * g;
+                    emitters++;
+                }
+                scene[idx] = er;
+                scene[idx + 1] = eg;
+                scene[idx + 2] = eb;
+                scene[idx + 3] = op;
+                occluders++;
+            }
+        }
+
+        const fl = solver.solve();
+
+        // Bake AgX tone-mapped HDR fluence into the N×N -> gs×gs radiance texture
+        const data = radImg.data;
+        const exposure = debugView === 1 ? 1.45 : (0.68 + 1.05 * dk);
+        for (let y = 0; y < gs; y++) {
+            for (let x = 0; x < gs; x++) {
+                const fi = (y * N + x) * 4;
+                const pi = (y * gs + x) * 4;
+                if (debugView === 2) {
+                    const v = Math.round(sunVis[y * gs + x] * 255);
+                    data[pi] = v; data[pi + 1] = v; data[pi + 2] = v; data[pi + 3] = 190;
+                    continue;
+                }
+                const lum = fl[fi + 3];
+                if (debugView === 0 && lum < 0.018) {
+                    data[pi] = 0; data[pi + 1] = 0; data[pi + 2] = 0; data[pi + 3] = 0;
+                    continue;
+                }
+                const mapped = agx(fl[fi] * exposure, fl[fi + 1] * exposure, fl[fi + 2] * exposure);
+                const r = Math.round(mapped[0] * 255);
+                const g = Math.round(mapped[1] * 255);
+                const b = Math.round(mapped[2] * 255);
+                if (debugView === 1) {
+                    data[pi] = r; data[pi + 1] = g; data[pi + 2] = b; data[pi + 3] = 220;
+                } else {
+                    const mx = Math.max(r, g, b);
+                    const falloff = Math.pow(mx / 255, 1.35);
+                    data[pi] = r;
+                    data[pi + 1] = g;
+                    data[pi + 2] = b;
+                    data[pi + 3] = Math.min(230, Math.round(falloff * (0.42 + 0.56 * dk) * 255));
+                }
+            }
+        }
+        radCtx.putImageData(radImg, 0, 0);
+
+        lastGridVer = gv;
+        lastSolveTime = tm;
+        lastSolveClock = nowMs;
+        lastSolveGfx = lvl;
+        const solveMs = t0 ? Math.round((performance.now() - t0) * 100) / 100 : 0;
+        lastStats = { N, tent: solver.tent, solveMs, emitters, occluders, darkness: Math.round(dk * 100) / 100 };
+    }
+
+    function ensureSolved(nowMs) {
+        if (!enabled || document.hidden || typeof state === 'undefined' || !state.grid) return false;
+        const lvl = gfxLevel();
+        if (lvl < 1) return false;
+        const gs = typeof GRID_SIZE === 'number' ? GRID_SIZE : state.grid.length;
+        if (!gs || gs < 4) return false;
+        ensureBuffers(gs, lvl);
+
+        const gv = (window.GBX && typeof GBX.gridVer === 'function') ? GBX.gridVer() : 0;
+        const tm = typeof state.time === 'number' ? state.time : 12;
+        const dk = currentDarkness(tm);
+        const gridDirty = gv !== lastGridVer || lvl !== lastSolveGfx;
+        const timeDirty = Math.abs(tm - lastSolveTime) >= 0.12;
+        const flickerDirty = dk > 0.18 && (nowMs - lastSolveClock) >= 240;
+
+        if (gridDirty || timeDirty || flickerDirty) {
+            buildHeightAndSun(gs, tm, gv);
+            solveScene(gs, tm, gv, nowMs, lvl);
+        }
+        return true;
+    }
+
+    // =========================================================================
+    // 4. PUBLIC RENDER HOOKS (Sun Shadows, Water Reflections, World AgX GI)
+    // =========================================================================
+    function drawGround(c, iso, x, y, tile) {
+        if (!enabled || !tile || !c) return;
+        const lvl = gfxLevel();
+        if (lvl < 1) return;
+        if (!sunVis || mapSize <= 0 || x < 0 || y < 0 || x >= mapSize || y >= mapSize) return;
+
+        const idx = y * mapSize + x;
+        const cx = iso.x;
+        const cy = iso.y + TILE_H_HALF;
+        const hw = TILE_W_HALF;
+        const hh = TILE_H_HALF;
+        const tm = typeof state.time === 'number' ? state.time : 12;
+        const dk = currentDarkness(tm);
+        const isWater = tile.terrain === 'river' || tile.terrain === 'pond' || tile.terrain === 'water';
+
+        // 4a. iso-native Heightfield Directional Sun Shadow & Translucent Foliage Tint
+        if (!isWater && dk < 0.85) {
+            const vis = sunVis[idx];
+            if (vis < 0.96) {
+                const leaf = leafTint[idx];
+                const shAlpha = (1 - vis) * (0.24 + 0.16 * (1 - dk)) * (1 - dk * 0.72);
+                if (shAlpha > 0.025) {
+                    c.save();
+                    c.beginPath();
+                    c.moveTo(cx, cy - hh);
+                    c.lineTo(cx + hw, cy);
+                    c.lineTo(cx, cy + hh);
+                    c.lineTo(cx - hw, cy);
+                    c.closePath();
+                    // Dappled warm-olive tint under foliage vs cool-indigo shadow behind solid walls
+                    c.fillStyle = leaf > 0.35
+                        ? `rgba(48, 72, 28, ${shAlpha.toFixed(3)})`
+                        : `rgba(24, 34, 58, ${shAlpha.toFixed(3)})`;
+                    c.fill();
+                    c.restore();
+                }
+            }
+        }
+
+        // 4b. iso-native Isometric Water Fresnel Sky Sheen, Ripples & Bank Reflections
+        if (isWater) {
+            const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+            c.save();
+            c.beginPath();
+            c.moveTo(cx, cy - hh);
+            c.lineTo(cx + hw, cy);
+            c.lineTo(cx, cy + hh);
+            c.lineTo(cx - hw, cy);
+            c.closePath();
+            c.clip();
+
+            // Time-of-day Fresnel sky reflection
+            let skyCol;
+            if (dk > 0.65) skyCol = `rgba(42, 72, 128, ${(0.20 * dk).toFixed(3)})`;
+            else if (tm >= 16.8 || tm <= 7.2) skyCol = 'rgba(255, 206, 132, 0.22)';
+            else skyCol = 'rgba(170, 222, 255, 0.14)';
+            c.fillStyle = skyCol;
+            c.fillRect(cx - hw, cy - hh, TILE_W, TILE_H);
+            if (dk <= 0.65 && (tm >= 16.8 || tm <= 7.2)) {
+                c.fillStyle = 'rgba(255, 232, 178, 0.18)';
+                c.fillRect(cx - hw * 0.42, cy - hh * 0.25, hw * 0.84, 2.2);
+            }
+
+            // Soft flipped bank-building reflection on High GFX (non-low-memory)
+            if (lvl >= 2 && !isCoarseOrLowMem) {
+                const banks = [[x, y - 1], [x - 1, y], [x - 1, y - 1]];
+                for (let bi = 0; bi < banks.length; bi++) {
+                    const bx = banks[bi][0];
+                    const by = banks[bi][1];
+                    if (bx < 0 || by < 0 || bx >= mapSize || by >= mapSize) continue;
+                    const bt = state.grid[by][bx];
+                    if (!bt || !bt.building || bt.building === 'None' || LIT_ROADS.has(bt.building) || bt.building === 'DirtPath' || bt.building === 'Farm') continue;
+                    // Draw a subtle warm/cool architectural silhouette reflection proportional to bank height
+                    const bh = Math.min(28, estimateHeight(bt.building, null) * 11);
+                    const waveOff = Math.sin(now / 650 + x * 1.4 + y * 1.1) * 1.6;
+                    c.fillStyle = dk > 0.45 ? 'rgba(255, 198, 112, 0.18)' : 'rgba(54, 42, 32, 0.13)';
+                    c.fillRect(cx - hw * 0.52 + waveOff, cy - hh + 2, hw * 1.04, bh * 0.65);
+                    break;
+                }
+            }
+
+            // Reciprocal HRC lantern shimmer reflected on ripples at dusk/night
+            if (solver && solver.fluence) {
+                const fi = (y * solver.N + x) * 4;
+                const flR = solver.fluence[fi];
+                const flG = solver.fluence[fi + 1];
+                const flB = solver.fluence[fi + 2];
+                const lum = solver.fluence[fi + 3];
+                if (lum > 0.03) {
+                    const m = agx(flR * 1.1, flG * 1.1, flB * 1.1);
+                    const a = Math.min(0.45, lum * (0.28 + 0.4 * dk));
+                    const ripY = cy - 4 + ((now / 380 + x * 1.7 + y * 2.3) % 10);
+                    const ripShift = Math.sin(now / 520 + x * 2.1 + y) * 3.5;
+                    c.fillStyle = `rgba(${Math.round(m[0] * 255)}, ${Math.round(m[1] * 255)}, ${Math.round(m[2] * 255)}, ${a.toFixed(3)})`;
+                    c.fillRect(cx - hw * 0.48 + ripShift, ripY, hw * 0.96, 2.2);
+                    c.fillRect(cx - hw * 0.30 - ripShift * 0.7, (ripY + 5) > cy + hh ? ripY - 7 : ripY + 5, hw * 0.6, 1.5);
+                }
+            }
+            c.restore();
+        }
+    }
+
+    function drawWorld(c) {
+        if (!c) return;
+        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+        if (!ensureSolved(now)) return;
+        if (!radCv || typeof cartToIso !== 'function') return;
+
+        const gs = mapSize;
+        const tm = typeof state.time === 'number' ? state.time : 12;
+        const dk = currentDarkness(tm);
+        if (debugView === 0 && dk < 0.04) return;
+
+        const origin = cartToIso(0, 0);
+        c.save();
+        c.transform(TILE_W_HALF, TILE_H_HALF, -TILE_W_HALF, TILE_H_HALF, origin.x, origin.y);
+        c.imageSmoothingEnabled = true;
+        if (debugView === 1 || debugView === 2) {
+            c.globalCompositeOperation = 'source-over';
+            c.globalAlpha = 0.85;
+        } else {
+            c.globalCompositeOperation = 'screen';
+            c.globalAlpha = Math.min(0.62, 0.16 + 0.46 * dk);
+        }
+        c.drawImage(radCv, 0, 0, gs, gs, 0, 0, gs, gs);
+        c.restore();
+    }
+
+    function drawScreen(/* c */) {
+        // AgX tone-mapping is baked into the HDR fluence pass in radCv so screen-space
+        // HUD / painterly paper overlays (GBStyle) remain crisp and unaffected.
+    }
+
+    // =========================================================================
+    // 5. BUILT-IN HELMHOLTZ RECIPROCITY & OCCLUSION SELF-TEST
+    // =========================================================================
+    function verifyReciprocity() {
+        const N = 16;
+        const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+        const sA = new ReciprocalHRC(N, true);
+        const sB = new ReciprocalHRC(N, true);
+
+        // Shared fixed opacity field with an asymmetric occluding wall between p=(3,5) and q=(11,9)
+        const px = 3, py = 5;
+        const qx = 11, qy = 9;
+        const pi = (py * N + px) * 4;
+        const qi = (qy * N + qx) * 4;
+        for (const s of [sA, sB]) {
+            for (let y = 3; y <= 11; y++) {
+                const wi = (y * N + 7) * 4;
+                if (y !== 7) s.scene[wi + 3] = 1.0; // wall with 1-pixel doorway slit at y=7
+            }
+            s.scene[pi + 3] = 0.35; // identical opacity field in both scenarios
+            s.scene[qi + 3] = 0.35;
+        }
+        // Scenario A: emit at p, measure at q
+        sA.scene[pi] = 2.0; sA.scene[pi + 1] = 1.2; sA.scene[pi + 2] = 0.5;
+        const flA = sA.solve();
+
+        // Scenario B: emit at q, measure at p
+        sB.scene[qi] = 2.0; sB.scene[qi + 1] = 1.2; sB.scene[qi + 2] = 0.5;
+        const flB = sB.solve();
+
+        let maxErr = 0;
+        for (let c = 0; c < 3; c++) {
+            const err = Math.abs(flA[qi + c] - flB[pi + c]);
+            if (err > maxErr) maxErr = err;
+        }
+        // Check shadow occlusion: behind solid wall segment (8,4) vs lit open side (6,5)
+        const behindWall = flA[(4 * N + 8) * 4 + 3];
+        const openSide = flA[(5 * N + 6) * 4 + 3];
+        const occludedRatio = openSide > 1e-6 ? behindWall / openSide : 1;
+        const solveMs = t0 ? Math.round((performance.now() - t0) * 100) / 100 : 0;
+
+        return {
+            ok: maxErr < 1e-4 && occludedRatio < 0.45 && openSide > 0,
+            maxErr,
+            occludedRatio: Math.round(occludedRatio * 1000) / 1000,
+            openSide: Math.round(openSide * 10000) / 10000,
+            behindWall: Math.round(behindWall * 10000) / 10000,
+            solveMs,
+        };
+    }
+
+    function setEnabled(v) {
+        enabled = !!v;
+        try { localStorage.setItem(OPT_KEY, enabled ? '1' : '0'); } catch (e) { }
+        lastGridVer = -1;
+        if (typeof render === 'function') { try { render(); } catch (e) { } }
+    }
+
+    function invalidate() { lastGridVer = -1; }
+
+    return {
+        drawGround,
+        drawWorld,
+        drawScreen,
+        isEnabled: () => enabled,
+        setEnabled,
+        setDebugView: (v) => { debugView = v | 0; lastGridVer = -1; },
+        getStats: () => ({ ...lastStats, enabled, debugView }),
+        agx,
+        verifyReciprocity,
+        invalidate,
+    };
+})();
+window.GBRadiance = GBRadiance;
+
+        // ===== end GBRadiance =====
         setInterval(gameTick, 1000);
         setInterval(entityTick, 50);
         setInterval(updateDemolishParticles, 50);
