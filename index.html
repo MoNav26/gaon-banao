@@ -1300,14 +1300,15 @@
         .landing-content::before { top: 0; border-bottom: 2px solid var(--brass); }
         .landing-content::after { bottom: 0; border-top: 2px solid var(--brass); }
         .landing-heritage-strip {
-            display: inline-flex; align-items: center; align-self: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+            display: inline-flex; align-items: center; align-self: center; gap: 4px 6px; flex-wrap: wrap; justify-content: center;
             background: rgba(23, 56, 84, 0.08);
             border: 1px solid rgba(23, 56, 84, 0.22);
             border-radius: 999px;
-            padding: 2px 10px;
+            padding: 3px 10px;
             font-size: clamp(0.62rem, 1.4vh, 0.72rem); font-weight: 700; color: #194462;
             letter-spacing: 0.4px; margin-bottom: clamp(4px, 1.1vh, 12px);
         }
+        .landing-heritage-strip > span { white-space: nowrap; }
         .landing-quickbar {
             margin-top: clamp(8px, 1.5vh, 14px);
             padding-top: clamp(6px, 1.2vh, 11px);
@@ -1319,9 +1320,27 @@
         }
         .gb-lp-style-pill {
             padding: 4px 9px; border-radius: 999px; font-size: clamp(0.64rem, 1.3vh, 0.72rem); font-weight: 700;
-            min-height: 28px; box-sizing: border-box;
+            min-height: 28px; box-sizing: border-box; white-space: nowrap;
             background: rgba(255, 250, 240, 0.85); color: #3c2416;
             border: 1px solid #c3aa80; cursor: pointer; transition: all 0.15s;
+        }
+        @media (max-width: 440px) {
+            .landing-heritage-strip {
+                font-size: 0.58rem;
+                gap: 3px 6px;
+                padding: 3px 8px;
+                letter-spacing: 0.2px;
+            }
+            .landing-heritage-strip > span:nth-child(even) {
+                display: none;
+            }
+            .landing-quick-styles {
+                gap: 3px 4px;
+            }
+            .gb-lp-style-pill {
+                padding: 3px 7px;
+                font-size: 0.62rem;
+            }
         }
         .gb-lp-style-pill:hover { border-color: #1b6340; background: #fffdf6; }
         .gb-lp-style-pill.active {
@@ -1963,10 +1982,17 @@
         #gb-touch-tip.show { display: flex; }
         #gb-touch-tip .gb-tt-name { font-weight: 700; }
         #gb-touch-tip .gb-tt-sub { font-size: 0.67rem; font-weight: 700; color: var(--brass-light); }
+        body.gb-touch-tip-open #gbx-hint {
+            opacity: 0 !important;
+            transition: opacity 0.12s;
+            pointer-events: none;
+        }
 
         #gb-mob-drawer-backdrop {
             position: fixed;
-            inset: 0;
+            inset: 0 !important;
+            height: 100vh;
+            height: 100dvh;
             z-index: 124;
             background: rgba(15, 9, 5, 0.42);
             display: none;
@@ -2811,7 +2837,7 @@
                     this.x = this.path ? this.path[this.path.length - 1].x + 0.5 : this.x;
                     this.y = this.path ? this.path[this.path.length - 1].y + 0.5 : this.y;
                     this.waitTimer = 0;
-                    if (this.destination && this.destination.type === 'Well') this.carries = null;
+                    if (this.destination && (this.destination.type === 'Well' || this.destination.type === 'HandPump' || this.destination.type === 'TubeWell')) this.carries = null;
                     this.destination = null;
                     return;
                 }
@@ -2827,7 +2853,11 @@
                 const slen = Math.hypot(sdx, sdy) || 1;
                 sdx /= slen; sdy /= slen;
                 const side = this.walkSide || 1;
-                const edgeOff = 0.33 * side;
+                const _edgeByRoad = { DirtPath: 0.15, Bridge: 0.16, Street: 0.18, Road: 0.21, MainRoad: 0.27, Highway: 0.27 };
+                const _pcx = Math.floor(this.x), _pcy = Math.floor(this.y);
+                const _pCur = (state.grid[_pcy] && state.grid[_pcy][_pcx]) ? state.grid[_pcy][_pcx].building : null;
+                const _pNxt = (state.grid[next.y] && state.grid[next.y][next.x]) ? state.grid[next.y][next.x].building : null;
+                const edgeOff = Math.min(_edgeByRoad[_pCur] || 0.18, _edgeByRoad[_pNxt] || 0.18) * side;
                 const tx = next.x + 0.5 + sdy * edgeOff, ty = next.y + 0.5 - sdx * edgeOff;
                 const dx = tx - this.x, dy = ty - this.y;
                 const dist = Math.hypot(dx, dy);
@@ -2858,9 +2888,16 @@
                             sepY += (oy / od) * 0.008;
                         }
                     }
-                    this.x += ux * step + sepX;
-                    this.y += uy * step + sepY;
-                    this.direction = dx >= 0 ? 1 : -1;
+                    const _sx = Math.floor(this.x + ux * step + sepX), _sy = Math.floor(this.y + uy * step + sepY);
+                    if (state.grid[_sy] && state.grid[_sy][_sx] && ROAD_TYPES.includes(state.grid[_sy][_sx].building)) {
+                        this.x += ux * step + sepX;
+                        this.y += uy * step + sepY;
+                    } else {
+                        this.x += ux * step;
+                        this.y += uy * step;
+                    }
+                    const isoDx = dx - dy;
+                    if (Math.abs(isoDx) > 1e-4) this.direction = isoDx >= 0 ? 1 : -1;
                     this.animTimer = (this.animTimer || 0) + 1;
                     if (this.animTimer > 8) { this.animTimer = 0; this.animFrame = (this.animFrame + 1) % 3; }
                 }
@@ -2942,7 +2979,7 @@
                         this.variantKey = 'v1';
                     }
                 } else {
-                    this.variantKey = 'v1';
+                    this.variantKey = null;
                 }
             }
 
@@ -2983,7 +3020,11 @@
                 const slen = Math.hypot(sdx, sdy) || 1;
                 sdx /= slen; sdy /= slen;
                 // Pakistan left-hand traffic: driver's left normal in iso grid is (sdy, -sdx)
-                const laneOff = 0.15;
+                const _laneByRoad = { DirtPath: 0.08, Bridge: 0.09, Street: 0.10, Road: 0.12, MainRoad: 0.15, Highway: 0.15 };
+                const _curLane = _laneByRoad[curTile.building] || 0.10;
+                const _nxtTile = state.grid[next.y] && state.grid[next.y][next.x];
+                const _nxtLane = (_nxtTile && _laneByRoad[_nxtTile.building]) || 0.10;
+                const laneOff = Math.min(_curLane, _nxtLane);
                 const tx = next.x + 0.5 + sdy * laneOff, ty = next.y + 0.5 - sdx * laneOff;
                 const dx = tx - this.x, dy = ty - this.y;
                 const dist = Math.hypot(dx, dy);
@@ -2996,6 +3037,7 @@
                     const ux = dx / dist, uy = dy / dist;
                     let step = this.speed;
                     let blocked = false;
+                    const _myIdx = entities.vehicles.indexOf(this);
                     for (let vi = 0; vi < entities.vehicles.length; vi++) {
                         const o = entities.vehicles[vi];
                         if (o === this || o.state === 'idle') continue;
@@ -3003,13 +3045,13 @@
                         const fwd = ox * ux + oy * uy;
                         if (fwd <= 0 || fwd > 0.78) continue;
                         const lat = Math.abs(ox * (-uy) + oy * ux);
-                        if (lat < 0.24) {
-                            const oSame = (!o.path || o.pathIdx >= o.path.length) ? true :
-                                (((o.path[o.pathIdx].x + 0.5 - o.x) * ux + (o.path[o.pathIdx].y + 0.5 - o.y) * uy) > 0);
-                            if (oSame) {
-                                if (fwd < 0.48) { blocked = true; step = 0; break; }
-                                step = Math.min(step, o.speed * 0.9);
-                            }
+                        const oSame = (!o.path || o.pathIdx >= o.path.length) ? true :
+                            (((o.path[o.pathIdx].x + 0.5 - o.x) * ux + (o.path[o.pathIdx].y + 0.5 - o.y) * uy) > 0);
+                        if (oSame && lat < 0.24) {
+                            if (fwd < 0.48) { blocked = true; step = 0; break; }
+                            step = Math.min(step, o.speed * 0.9);
+                        } else if (!oSame && fwd < 0.36 && lat < 0.28 && vi < _myIdx) {
+                            blocked = true; step = 0; break;
                         }
                     }
                     if (blocked) {
@@ -3019,13 +3061,13 @@
                     if (step > 0) {
                         this.x += ux * step;
                         this.y += uy * step;
-                        if (Math.abs(ux) > Math.abs(uy)) {
+                        if (Math.abs(ux) > Math.abs(uy) + 0.12) {
                             this.facing = ux >= 0 ? 'SE' : 'NW';
-                            this.direction = ux >= 0 ? 1 : -1;
-                        } else {
+                        } else if (Math.abs(uy) > Math.abs(ux) + 0.12) {
                             this.facing = uy >= 0 ? 'SW' : 'NE';
-                            this.direction = uy >= 0 ? 1 : -1;
                         }
+                        const isoDx = ux - uy;
+                        if (Math.abs(isoDx) > 1e-4) this.direction = isoDx >= 0 ? 1 : -1;
                         this.animTimer = (this.animTimer || 0) + 1;
                         if (this.animTimer > 8) { this.animTimer = 0; this.animFrame = (this.animFrame + 1) % 2; }
                     }
@@ -4107,18 +4149,16 @@
                     if (tile.terrain === 'river') {
                         const t = Date.now() / 800;
                         const wave = Math.sin(t + x * 0.4 - y * 0.3) * 0.5 + 0.5;
-                        const baseColors = ['#0288D1', '#29B6F6', '#4FC3F7', '#81D4FA'];
-                        const idx = Math.floor(wave * 3.99);
-                        ctx.fillStyle = baseColors[idx];
+                        const _rr = Math.round(2 + wave * 77);
+                        const _rg = Math.round(136 + wave * 59);
+                        const _rb = Math.round(209 + wave * 38);
+                        ctx.fillStyle = `rgb(${_rr},${_rg},${_rb})`;
                     }
                     else if (tile.terrain === 'pond') {
                         ctx.fillStyle = '#4FC3F7';
                     } else if (tile.terrain === 'forest') ctx.fillStyle = colors.grassDark;
                     else {
                         ctx.fillStyle = colors.grass;
-                        if (tile.zone === 'Residential') ctx.fillStyle = '#BEF264';
-                        if (tile.zone === 'Commercial') ctx.fillStyle = '#93C5FD';
-                        if (tile.zone === 'Agricultural') ctx.fillStyle = '#FDE047';
                     }
 
                     ctx.beginPath();
@@ -4128,6 +4168,14 @@
                     ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
                     ctx.closePath();
                     ctx.fill();
+                    ctx.strokeStyle = ctx.fillStyle;
+                    ctx.lineWidth = Math.max(0.75, 0.9 / Math.max(0.5, camera.zoom));
+                    ctx.stroke();
+                    if (tile.terrain === 'grass' && (tile.zone === 'Residential' || tile.zone === 'Commercial' || tile.zone === 'Agricultural')) {
+                        ctx.fillStyle = tile.zone === 'Residential' ? 'rgba(190,242,100,0.38)' :
+                                        tile.zone === 'Commercial' ? 'rgba(147,197,253,0.38)' : 'rgba(253,224,71,0.38)';
+                        ctx.fill();
+                    }
 
                     if (tile.terrain === 'grass' && tile.building === 'None') {
                         const tufts = 2 + Math.floor(tileHash(x * 13, y * 17) * 4);
@@ -4168,10 +4216,14 @@
                             ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
                             ctx.lineWidth = 1;
                             const yA = iso.y + 6 + k * 14 + Math.sin(phase * 1.4) * 1.5;
-                            ctx.beginPath();
-                            ctx.moveTo(iso.x - 20, yA);
-                            ctx.lineTo(iso.x + 20, yA);
-                            ctx.stroke();
+                            const _ryDist = Math.abs(yA - (iso.y + TILE_H / 2));
+                            const _rHalfW = Math.max(0, (1 - _ryDist / (TILE_H / 2)) * (TILE_W / 2) - 3);
+                            if (_rHalfW > 2) {
+                                ctx.beginPath();
+                                ctx.moveTo(iso.x - _rHalfW, yA);
+                                ctx.lineTo(iso.x + _rHalfW, yA);
+                                ctx.stroke();
+                            }
                         }
                         const sparkleT = (t + x * 0.2 - y * 0.15) % 1;
                         const sparkleX = iso.x - 18 + sparkleT * 36;
@@ -4183,7 +4235,7 @@
                     }
 
                     if (tile.terrain === 'forest' && tile.building === 'None') {
-                        const seed = (x * 73856093) ^ (y * 19349663);
+                        const seed = ((x * 73856093) ^ (y * 19349663)) >>> 0;
                         const r = (seed % 100) / 100;
                         if (r < 0.4) {
                             ctx.fillStyle = '#1B5E20';
@@ -4272,7 +4324,7 @@
                         }
                     }
 
-                    if (tile.building !== 'None' && ROAD_TYPES.includes(tile.building)) {
+                    if (tile.building !== 'None' && (ROAD_TYPES.includes(tile.building) || /^(Park|Garden)/.test(tile.building) || tile.building === 'SportsGround')) {
                         drawBuildingSprite(iso.x, iso.y, x, y, tile.building, tile.tier);
                     }
                     if (tile.flooded && !(window.GBX && GBX.lightingOn && GBX.lightingOn())) {
@@ -4288,10 +4340,10 @@
                 }
             }
 
-            // PASS 2: Non-road buildings & depth-sorted entities (back-to-front painter's order)
+            // PASS 2: Non-road/non-flat buildings & depth-sorted entities (back-to-front painter's order)
             for (let _ti = 0; _ti < _visTiles.length; _ti++) {
                 const { x, y, tile, iso } = _visTiles[_ti];
-                if (tile.building !== 'None' && !ROAD_TYPES.includes(tile.building)) {
+                if (tile.building !== 'None' && !ROAD_TYPES.includes(tile.building) && !/^(Park|Garden)/.test(tile.building) && tile.building !== 'SportsGround') {
                     drawBuildingSprite(iso.x, iso.y, x, y, tile.building, tile.tier);
                 }
 
@@ -4377,19 +4429,83 @@
                         }
                     }
 
-                    // Building preview (with rotation indicator)
-                    if (state.currentTool && state.currentTool !== 'Demolish' && state.currentTool !== 'Move' && BUILDINGS[state.currentTool] && hoveredTile && hoveredTile.x === x && hoveredTile.y === y) {
-                        const previewCfg = BUILDINGS[state.currentTool];
-                        const previewIsBridge = state.currentTool === 'Bridge';
-                        const previewIsRoad = previewCfg && previewCfg.category === 'infrastructure' && ROAD_TYPES.includes(state.currentTool) && !previewIsBridge;
-                        const terrainOk = previewIsBridge
-                            ? (tile.terrain === 'river' || tile.terrain === 'pond')
-                            : (previewIsRoad ? (tile.terrain === 'grass' || tile.terrain === 'forest') : tile.terrain === 'grass');
-                        const bigOk = !(window.GBX && GBX.isBig && GBX.isBig(state.currentTool)) || (GBX.bigRoomFor && !!GBX.bigRoomFor(x, y));
-                        const isValid = tile.building === 'None' && !tile.gbxLock && terrainOk && bigOk && state.cash >= previewCfg.cost;
-                        ctx.globalAlpha = 0.5;
-                        if (isValid) drawBuildingSprite(iso.x, iso.y, hoveredTile.x, hoveredTile.y, state.currentTool, 0, state.placementRotation);
-                        else {
+            }
+
+            // Post-Pass-2 Overlays: selection, move highlights, dragRoad, and placement previews draw on top of tall buildings
+            for (let _ti = 0; _ti < _visTiles.length; _ti++) {
+                const { x, y, tile, iso } = _visTiles[_ti];
+                // Building preview (with rotation indicator)
+                if (state.currentTool && state.currentTool !== 'Demolish' && state.currentTool !== 'Move' && BUILDINGS[state.currentTool] && hoveredTile && hoveredTile.x === x && hoveredTile.y === y) {
+                    const previewCfg = BUILDINGS[state.currentTool];
+                    const previewIsBridge = state.currentTool === 'Bridge';
+                    const previewIsRoad = previewCfg && previewCfg.category === 'infrastructure' && ROAD_TYPES.includes(state.currentTool) && !previewIsBridge;
+                    const terrainOk = previewIsBridge
+                        ? (tile.terrain === 'river' || tile.terrain === 'pond')
+                        : (previewIsRoad ? (tile.terrain === 'grass' || tile.terrain === 'forest') : tile.terrain === 'grass');
+                    const bigOk = !(window.GBX && GBX.isBig && GBX.isBig(state.currentTool)) || (GBX.bigRoomFor && !!GBX.bigRoomFor(x, y));
+                    const isValid = tile.building === 'None' && !tile.gbxLock && terrainOk && bigOk && state.cash >= previewCfg.cost;
+                    ctx.globalAlpha = 0.5;
+                    if (isValid) drawBuildingSprite(iso.x, iso.y, hoveredTile.x, hoveredTile.y, state.currentTool, 0, state.placementRotation);
+                    else {
+                        ctx.fillStyle = 'rgba(239, 68, 68, 0.5)';
+                        ctx.beginPath();
+                        ctx.moveTo(iso.x, iso.y);
+                        ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
+                        ctx.lineTo(iso.x, iso.y + TILE_H);
+                        ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.globalAlpha = 1;
+                    // v59: small rotation indicator under the cursor
+                    if (isValid) {
+                        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                        ctx.fillRect(iso.x - 22, iso.y + TILE_H + 4, 44, 14);
+                        ctx.fillStyle = '#fff';
+                        ctx.font = 'bold 10px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        const rotLabels = ['0°', '90°', '180°', '270°'];
+                        ctx.fillText('↻ ' + rotLabels[state.placementRotation || 0], iso.x, iso.y + TILE_H + 11);
+                        ctx.textAlign = 'start';
+                        ctx.textBaseline = 'alphabetic';
+                    }
+                }
+
+                if (state.dragRoad) {
+                    for (const t of state.dragRoad.tiles) {
+                        if (t.x === x && t.y === y) {
+                            ctx.globalAlpha = 0.5;
+                            const dpos = cartToIso(x, y);
+                            drawBuildingSprite(dpos.x, dpos.y, x, y, state.dragRoad.type, 0);
+                            ctx.globalAlpha = 1;
+                        }
+                    }
+                }
+
+                if (state.currentTool === 'Move' && state.movingBuilding && state.movingBuilding.building && BUILDINGS[state.movingBuilding.building]) {
+                    if (state.movingBuilding.fromX != null && x === state.movingBuilding.fromX && y === state.movingBuilding.fromY) {
+                        ctx.save();
+                        ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([6, 4]);
+                        ctx.beginPath();
+                        ctx.moveTo(iso.x, iso.y);
+                        ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
+                        ctx.lineTo(iso.x, iso.y + TILE_H);
+                        ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
+                        ctx.closePath();
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                        ctx.restore();
+                    }
+                    if (hoveredTile && hoveredTile.x === x && hoveredTile.y === y) {
+                        const _mbBigOk = !(window.GBX && GBX.isBig && GBX.isBig(state.movingBuilding.building)) || (GBX.bigRoomFor && !!GBX.bigRoomFor(x, y));
+                        if (tile.building === 'None' && !tile.gbxLock && _mbBigOk && (tile.terrain === 'grass' || (state.movingBuilding.building === 'Bridge' && (tile.terrain === 'river' || tile.terrain === 'pond')))) {
+                            ctx.globalAlpha = 0.5;
+                            drawBuildingSprite(iso.x, iso.y, x, y, state.movingBuilding.building, 0, state.movingBuilding.rotation || 0);
+                            ctx.globalAlpha = 1;
+                        } else {
                             ctx.fillStyle = 'rgba(239, 68, 68, 0.5)';
                             ctx.beginPath();
                             ctx.moveTo(iso.x, iso.y);
@@ -4399,79 +4515,20 @@
                             ctx.closePath();
                             ctx.fill();
                         }
-                        ctx.globalAlpha = 1;
-                        // v59: small rotation indicator under the cursor
-                        if (isValid) {
-                            ctx.fillStyle = 'rgba(0,0,0,0.6)';
-                            ctx.fillRect(iso.x - 22, iso.y + TILE_H + 4, 44, 14);
-                            ctx.fillStyle = '#fff';
-                            ctx.font = 'bold 10px sans-serif';
-                            ctx.textAlign = 'center';
-                            ctx.textBaseline = 'middle';
-                            const rotLabels = ['0°', '90°', '180°', '270°'];
-                            ctx.fillText('↻ ' + rotLabels[state.placementRotation || 0], iso.x, iso.y + TILE_H + 11);
-                            ctx.textAlign = 'start';
-                            ctx.textBaseline = 'alphabetic';
-                        }
                     }
+                }
 
-                    if (state.dragRoad) {
-                        for (const t of state.dragRoad.tiles) {
-                            if (t.x === x && t.y === y) {
-                                ctx.globalAlpha = 0.5;
-                                const dpos = cartToIso(x, y);
-                                drawBuildingSprite(dpos.x, dpos.y, x, y, state.dragRoad.type, 0);
-                                ctx.globalAlpha = 1;
-                            }
-                        }
-                    }
-
-                    if (state.currentTool === 'Move' && state.movingBuilding && state.movingBuilding.building && BUILDINGS[state.movingBuilding.building]) {
-                        if (state.movingBuilding.fromX != null && x === state.movingBuilding.fromX && y === state.movingBuilding.fromY) {
-                            ctx.save();
-                            ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
-                            ctx.lineWidth = 2;
-                            ctx.setLineDash([6, 4]);
-                            ctx.beginPath();
-                            ctx.moveTo(iso.x, iso.y);
-                            ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
-                            ctx.lineTo(iso.x, iso.y + TILE_H);
-                            ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
-                            ctx.closePath();
-                            ctx.stroke();
-                            ctx.setLineDash([]);
-                            ctx.restore();
-                        }
-                        if (hoveredTile && hoveredTile.x === x && hoveredTile.y === y) {
-                            const _mbBigOk = !(window.GBX && GBX.isBig && GBX.isBig(state.movingBuilding.building)) || (GBX.bigRoomFor && !!GBX.bigRoomFor(x, y));
-                            if (tile.building === 'None' && !tile.gbxLock && _mbBigOk && (tile.terrain === 'grass' || (state.movingBuilding.building === 'Bridge' && (tile.terrain === 'river' || tile.terrain === 'pond')))) {
-                                ctx.globalAlpha = 0.5;
-                                drawBuildingSprite(iso.x, iso.y, x, y, state.movingBuilding.building, 0, state.movingBuilding.rotation || 0);
-                                ctx.globalAlpha = 1;
-                            } else {
-                                ctx.fillStyle = 'rgba(239, 68, 68, 0.5)';
-                                ctx.beginPath();
-                                ctx.moveTo(iso.x, iso.y);
-                                ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
-                                ctx.lineTo(iso.x, iso.y + TILE_H);
-                                ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
-                                ctx.closePath();
-                                ctx.fill();
-                            }
-                        }
-                    }
-
-                    if (state.selectedTile && state.selectedTile.x === x && state.selectedTile.y === y) {
-                        ctx.strokeStyle = '#F59E0B';
-                        ctx.lineWidth = 3 / camera.zoom;
-                        ctx.beginPath();
-                        ctx.moveTo(iso.x, iso.y);
-                        ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
-                        ctx.lineTo(iso.x, iso.y + TILE_H);
-                        ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
-                        ctx.closePath();
-                        ctx.stroke();
-                    }
+                if (state.selectedTile && state.selectedTile.x === x && state.selectedTile.y === y) {
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 3 / camera.zoom;
+                    ctx.beginPath();
+                    ctx.moveTo(iso.x, iso.y);
+                    ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
+                    ctx.lineTo(iso.x, iso.y + TILE_H);
+                    ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
+                    ctx.closePath();
+                    ctx.stroke();
+                }
             }
 
             if (window.GBX) GBX.drawWorld(ctx);
@@ -4480,8 +4537,10 @@
             drawDemolishParticles();
             ctx.restore();
 
-            drawCloudShadows(ctx);
-            drawClouds(ctx);
+            if (!(window.GBX && GBX.lightingOn && GBX.lightingOn())) {
+                drawCloudShadows(ctx);
+                drawClouds(ctx);
+            }
 
             let nightAlpha = 0, nightColor = '15, 23, 42';
             const t = state.time;
@@ -4494,7 +4553,7 @@
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
             }
 
-            if (state.time > 19 || state.time < 5) {
+            if ((state.time > 19 || state.time < 5) && !(window.GBX && GBX.lightingOn && GBX.lightingOn())) {
                 drawStars(ctx);
             }
 
@@ -5604,7 +5663,7 @@
 
             const rot = (typeof rotation === 'number' && rotation >= 0 && rotation <= 3) ? rotation : 0;
             const flipX = (rot === 1 || rot === 3) ? -1 : 1;
-            const flipY = (rot === 2 || rot === 3) ? -1 : 1;
+            const flipY = 1;
 
             ctx.save();
             ctx.translate(cx, cy);
@@ -11783,7 +11842,7 @@ window.GBX_ROAD_TILES = {
                 const e = key && roadImgs[key];
                 if (!e || !e.ok) return false;
                 const w = TILE_W, h = e.img.naturalHeight * (w / e.img.naturalWidth);
-                c.drawImage(e.img, cx - w / 2, cy + TILE_H / 2 + 1.5 - h, w, h);
+                c.drawImage(e.img, cx - w / 2, cy + TILE_H / 2 - h, w, h);
                 return true;
             }
 
@@ -12228,9 +12287,29 @@ window.GBX_ROAD_TILES = {
                 if (!cnt) { sx = GRID_SIZE / 2; sy = GRID_SIZE / 2; cnt = 1; }
                 const c = cartToIso(sx / cnt, sy / cnt);
                 const vw = window.innerWidth, vh = window.innerHeight;
-                camera.zoom = vw < 560 ? 0.85 : (vh < 500 ? 1.0 : 1.28);
-                camera.x = vw / 2 - c.x * camera.zoom;
-                camera.y = vh / 2 - c.y * camera.zoom;
+                const z = vw < 560 ? 1.05 : (vh < 500 ? 1.15 : 1.42);
+                const halfW = (GRID_SIZE * TILE_W) * 0.5;
+                const fullH = GRID_SIZE * TILE_H;
+                camera.zoom = z;
+                camera.x = vw / 2 - c.x * z;
+                camera.y = vh / 2 - c.y * z;
+                const minX = vw - halfW * z, maxX = halfW * z;
+                const minY = vh - fullH * z, maxY = 0;
+                if (minX <= maxX) camera.x = Math.max(minX, Math.min(maxX, camera.x));
+                else camera.x = vw * 0.5;
+                if (minY <= maxY) camera.y = Math.max(minY, Math.min(maxY, camera.y));
+                else camera.y = (vh - fullH * z) * 0.5;
+                // Keep all 4 viewport corners strictly inside the diamond grass bounds (zero gray edge void)
+                const cxWorld = (vw * 0.5 - camera.x) / z;
+                const cyWorld = (vh * 0.5 - camera.y) / z;
+                const hwView = (vw * 0.5) / z, hhView = (vh * 0.5) / z;
+                const safeRatio = ((Math.abs(cxWorld) + hwView) / halfW) + ((Math.abs(cyWorld - fullH * 0.5) + hhView) / (fullH * 0.5));
+                if (safeRatio > 0.96) {
+                    const neededZ = Math.max(z, ((vw * 0.5) / halfW + (vh * 0.5) / (fullH * 0.5)) / 0.96);
+                    camera.zoom = neededZ;
+                    camera.x = vw * 0.5;
+                    camera.y = vh * 0.5 - (fullH * 0.5) * neededZ;
+                }
                 if (typeof clampCamera === 'function') clampCamera();
             }
             function populateLandingShowcase() {
@@ -12420,8 +12499,14 @@ window.GBX_ROAD_TILES = {
                 const s = scale || 1, [w, h, ax, ay] = e.m;
                 const raw = hdImage(id) || e.img;
                 const dx = bx - ax * ASX * s, dy = by - ay * ASY * s, dw = w * ASX * s, dh = h * ASY * s;
-                if (window.GBStyle && GBStyle.drawSprite && GBStyle.drawSprite(c, raw, id, dx, dy, dw, dh)) return true;
-                c.drawImage(raw, dx, dy, dw, dh);
+                const prevSmooth = c.imageSmoothingEnabled;
+                c.imageSmoothingEnabled = true;
+                try {
+                    if (window.GBStyle && GBStyle.drawSprite && GBStyle.drawSprite(c, raw, id, dx, dy, dw, dh)) return true;
+                    c.drawImage(raw, dx, dy, dw, dh);
+                } finally {
+                    c.imageSmoothingEnabled = prevSmooth;
+                }
                 return true;
             }
             // how many looks each asset family has (from the manifest ids)
@@ -12736,7 +12821,10 @@ window.GBX_ROAD_TILES = {
             const CAR_FACE = { SE: 'E', SW: 'S', NW: 'W', NE: 'N' };
             const _origEntity = drawEntitySprite;
             drawEntitySprite = function (x, y, e) {
+                let drawY = y;
                 try {
+                    const tUnder = (typeof tileAt === 'function' && e.x !== undefined && e.y !== undefined) ? tileAt(Math.floor(e.x), Math.floor(e.y)) : null;
+                    if (tUnder && tUnder.building === 'Bridge') drawY = y - Math.round(TILE_H_HALF * 0.35);
                     let id = null, scale = 1;
                     const ea = entityArt(e);
                     if (ea) { id = ea.id; scale = ea.scale; }
@@ -12747,10 +12835,29 @@ window.GBX_ROAD_TILES = {
                         const v = (e.variantKey === 'v2' || e.variantKey === 'v4') ? 1 : 0;
                         id = `Vehicle_${e.type === 'tractor' ? 'Tractor' : 'Rickshaw'}_v${v}_${CAR_FACE[e.facing] || 'S'}`; scale = 0.8;
                     }
+                    // Contact shadow grounding people & livestock on roads/grass
+                    if (id && (id.startsWith('Villager_') || id.startsWith('Livestock_'))) {
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(20, 24, 18, 0.24)';
+                        ctx.beginPath();
+                        ctx.ellipse(x, drawY + 1, TILE_W * 0.13 * scale, TILE_H * 0.11 * scale, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                    // Subtle wind sway on Nature_Tree_* anchored at trunk base
+                    if (id && id.startsWith('Nature_Tree_') && e.swayOffset !== undefined) {
+                        const sway = Math.sin(performance.now() * 0.0014 + e.swayOffset) * 0.032;
+                        ctx.save();
+                        ctx.translate(x, drawY);
+                        ctx.transform(1, 0, sway, 1, 0, 0);
+                        const drawn = drawArt(ctx, id, 0, TILE_H_HALF * scale, scale);
+                        ctx.restore();
+                        if (drawn) return;
+                    }
                     // the pictures sit on a whole tile: put the tile centre on the entity's spot
-                    if (id && drawArt(ctx, id, x, y + TILE_H_HALF * scale, scale)) return;
+                    if (id && drawArt(ctx, id, x, drawY + TILE_H_HALF * scale, scale)) return;
                 } catch (err) {}
-                return _origEntity(x, y, e);
+                return _origEntity(x, drawY, e);
             };
             // =================================================================
             // v70: WATCH THE WFC WORK, "WHAT-IF" GHOST PREVIEW, TILE LOCKS
@@ -13543,13 +13650,23 @@ window.GBX_ROAD_TILES = {
             }
             function drawConfetti() {
                 if (!confetti.length) { if (cfCanvas) cfCanvas.style.display = 'none'; return; }
-                if (!cfCanvas) { cfCanvas = document.createElement('canvas'); cfCanvas.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:300;'; document.body.appendChild(cfCanvas); }
+                if (!cfCanvas) { cfCanvas = document.createElement('canvas'); cfCanvas.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:13;'; document.body.appendChild(cfCanvas); }
                 cfCanvas.style.display = 'block';
-                if (cfCanvas.width !== window.innerWidth || cfCanvas.height !== window.innerHeight) { cfCanvas.width = window.innerWidth; cfCanvas.height = window.innerHeight; }
-                const c = cfCanvas.getContext('2d'); c.clearRect(0, 0, cfCanvas.width, cfCanvas.height);
+                const dpr = Math.min(2, window.devicePixelRatio || 1);
+                const vw = window.innerWidth, vh = window.innerHeight;
+                const tw = Math.round(vw * dpr), th = Math.round(vh * dpr);
+                if (cfCanvas.width !== tw || cfCanvas.height !== th) {
+                    cfCanvas.width = tw;
+                    cfCanvas.height = th;
+                    cfCanvas.style.width = vw + 'px';
+                    cfCanvas.style.height = vh + 'px';
+                }
+                const c = cfCanvas.getContext('2d');
+                c.setTransform(dpr, 0, 0, dpr, 0, 0);
+                c.clearRect(0, 0, vw, vh);
                 for (let i = confetti.length - 1; i >= 0; i--) {
                     const p = confetti[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.r += p.vr; p.life -= 0.006;
-                    if (p.life <= 0 || p.y > cfCanvas.height + 20) { confetti.splice(i, 1); continue; }
+                    if (p.life <= 0 || p.y > vh + 20) { confetti.splice(i, 1); continue; }
                     c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.globalAlpha = Math.min(1, p.life * 2);
                     c.fillStyle = p.c; c.fillRect(-4, -2, 8, 4); c.restore();
                 }
@@ -15124,12 +15241,16 @@ body.gbx-touch canvas { touch-action: none; }`;
                 r.addColorStop(0, 'rgba(36,22,12,0.88)'); r.addColorStop(0.52, 'rgba(42,26,14,0.48)'); r.addColorStop(1, 'rgba(42,26,14,0)');
                 g.fillStyle = r; g.beginPath(); g.arc(0, 0, w / 2, 0, Math.PI * 2); g.fill();
             });
-            const cloudShadowSpr = () => sprite('cloudShadow', 160, 80, (g, w, h) => {
-                const lobes = [[0.5, 0.52, 0.44, 0.36], [0.3, 0.56, 0.28, 0.25], [0.7, 0.5, 0.27, 0.24]];
-                for (const [cx, cy, rx, ry] of lobes) {
+            const cloudShadowSpr = () => sprite('cloudShadow', 192, 96, (g, w, h) => {
+                // Single smooth feathered multi-stop radial gradient + gentle soft side wisps (zero hard edges/overlap seams)
+                const lobes = [[0.5, 0.5, 0.42, 0.38, 0.28], [0.34, 0.53, 0.26, 0.24, 0.14], [0.66, 0.48, 0.25, 0.23, 0.13]];
+                for (const [cx, cy, rx, ry, a] of lobes) {
                     g.save(); g.translate(w * cx, h * cy); g.scale(1, ry / rx);
                     const r = g.createRadialGradient(0, 0, 0, 0, 0, w * rx);
-                    r.addColorStop(0, 'rgba(18,28,42,0.34)'); r.addColorStop(0.55, 'rgba(18,28,42,0.16)'); r.addColorStop(1, 'rgba(18,28,42,0)');
+                    r.addColorStop(0, `rgba(18,28,42,${a})`);
+                    r.addColorStop(0.38, `rgba(18,28,42,${(a * 0.62).toFixed(3)})`);
+                    r.addColorStop(0.72, `rgba(18,28,42,${(a * 0.22).toFixed(3)})`);
+                    r.addColorStop(1, 'rgba(18,28,42,0)');
                     g.fillStyle = r; g.beginPath(); g.arc(0, 0, w * rx, 0, Math.PI * 2); g.fill();
                     g.restore();
                 }
@@ -15190,23 +15311,24 @@ body.gbx-touch canvas { touch-action: none; }`;
                 const day = sunUp(tm), dk = darkness(tm), wm = warmth(tm), mon = MONSOON.has(se);
                 const now = performance.now();
 
-                // 1a. Soft warm-umber directional ground contact shadows under buildings
-                if (b !== 'None' && !NO_SHADOW.has(clsOf(b) || '') && !/^(Park|Garden)/.test(b) && b !== 'Tree') {
+                // 1a. Soft warm-umber directional ground contact shadows under buildings (skip GBXPart; unified shadow on anchor)
+                if (b !== 'None' && b !== 'GBXPart' && !NO_SHADOW.has(clsOf(b) || '') && !/^(Park|Garden)/.test(b) && b !== 'Tree') {
                     const a = (0.19 + 0.16 * day) * (1 - dk * 0.72) * (mon ? 0.72 : 1);
                     if (a > 0.02) {
                         const lean = Math.max(-1, Math.min(1, (12.5 - tm) / 6));          // morning: shadows lean west (left), evening: east
                         const len = 1 + (1 - day) * 0.65;
-                        const big = b === 'GBXPart' ? 1 : (t.gbxBig ? 1.06 : 0.88);
+                        const big = t.gbxBig ? 1.65 : 0.88;
+                        const scy = cy - (t.gbxBig ? TILE_H_HALF : 0);
                         const w = TILE_W * big * len, h = TILE_H * big * 0.94;
                         const spr = shadowSpr();
                         c.save();
                         c.globalAlpha = a;
-                        c.drawImage(spr, cx - w / 2 - lean * TILE_W * 0.13 * len, cy - h / 2 + TILE_H * 0.08, w, h);
+                        c.drawImage(spr, cx - w / 2 - lean * TILE_W * 0.13 * len, scy - h / 2 + TILE_H * 0.08, w, h);
                         if (q > 1) {
                             // tight contact occlusion directly beneath the building plinth
                             const cw = TILE_W * big * 0.78, ch = TILE_H * big * 0.56;
                             c.globalAlpha = Math.min(0.32, a * 0.85);
-                            c.drawImage(spr, cx - cw / 2, cy - ch / 2 + TILE_H * 0.06, cw, ch);
+                            c.drawImage(spr, cx - cw / 2, scy - ch / 2 + TILE_H * 0.06, cw, ch);
                         }
                         c.restore();
                     }
@@ -15358,7 +15480,7 @@ body.gbx-touch canvas { touch-action: none; }`;
             // ---- 2. crops moving in the wind (drawn over the field picture) ----
             function cropWind(c, t, x, y, bx, by) {
                 const q = gfx(); if (!q || !opts.particles) return;
-                if (t.gbxFallow || (t.building === 'Farm' && !t.gbxCrop)) return;
+                if (t.gbxFallow || t.gbxOrchard || (t.building === 'Farm' && !t.gbxCrop)) return;
                 const now = performance.now();
                 const gust = Math.sin(now / 1500 - (x * 0.55 + y * 0.35)), k = Math.max(0, gust);
                 const cx = bx, cy = by - TILE_H_HALF;
@@ -15556,11 +15678,12 @@ body.gbx-touch canvas { touch-action: none; }`;
                     const coreOn = dk > 0.25;
                     let n = 0;
                     c.save(); c.globalCompositeOperation = 'lighter';
+                    const mX = 120 * S * Math.max(1, z), mY = 200 * S * Math.max(1, z);
                     for (let i = 0; i < gc.lightBlds.length && n < cap; i++) {
                         const item = gc.lightBlds[i], t = item.t, b = t.building;
                         if (b === 'None') continue;
                         const sx = (camera.x + item.isoX * z) * S, sy = (camera.y + (item.isoY + TILE_H_HALF) * z) * S;
-                        if (sx < -120 || sx > W + 120 || sy < -200 || sy > H + 120) continue;
+                        if (sx < -mX || sx > W + mX || sy < -mY || sy > H + mX) continue;
                         const h = item.h;
                         const isFire = item.isFire;
                         const share = isFire ? Math.min(0.96, litShare + 0.22) : litShare;
@@ -15591,7 +15714,7 @@ body.gbx-touch canvas { touch-action: none; }`;
                     for (let i = 0; i < gc.lanterns.length && n < cap; i++) {
                         const item = gc.lanterns[i];
                         const sx = (camera.x + item.isoX * z) * S, sy = (camera.y + (item.isoY + TILE_H_HALF) * z) * S;
-                        if (sx < -120 || sx > W + 120 || sy < -200 || sy > H + 120) continue;
+                        if (sx < -mX || sx > W + mX || sy < -mY || sy > H + mX) continue;
                         const f = 0.78 + 0.22 * Math.sin(now / 180 + item.x * 1.7 + item.y * 2.3);
                         const r = 23 * z * S, lx = sx + TILE_W * 0.28 * z * S, ly = sy - 0.2 * TILE_H * z * S - 8 * z * S;
                         c.globalAlpha = 0.72 * f * dk; c.drawImage(glow, lx - r, ly - r, r * 2, r * 2);
@@ -15666,10 +15789,24 @@ body.gbx-touch canvas { touch-action: none; }`;
                                 const tint = i < 2 ? '224,234,248' : '238,242,248';
                                 const mg = c.createLinearGradient(0, yy - bandH, 0, yy + bandH);
                                 mg.addColorStop(0, `rgba(${tint},0)`);
-                                mg.addColorStop(0.5, `rgba(${tint},${la.toFixed(3)})`);
+                                mg.addColorStop(0.5, `rgba(${tint},${(la * 0.55).toFixed(3)})`);
                                 mg.addColorStop(1, `rgba(${tint},0)`);
                                 c.fillStyle = mg;
-                                c.fillRect(Math.max(0, xx - W * 0.48), yy - bandH, W * 0.96, bandH * 2);
+                                c.fillRect(0, yy - bandH, W, bandH * 2);
+                                // Soft feathered drifting mist puff (radial gradient -> zero vertical seams)
+                                const rx = W * 0.42;
+                                c.save();
+                                c.translate(xx, yy);
+                                c.scale(1, bandH / rx);
+                                const pg = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+                                pg.addColorStop(0, `rgba(${tint},${(la * 0.65).toFixed(3)})`);
+                                pg.addColorStop(0.55, `rgba(${tint},${(la * 0.25).toFixed(3)})`);
+                                pg.addColorStop(1, `rgba(${tint},0)`);
+                                c.fillStyle = pg;
+                                c.beginPath();
+                                c.arc(0, 0, rx, 0, Math.PI * 2);
+                                c.fill();
+                                c.restore();
                             }
                         }
                     }
@@ -15813,8 +15950,14 @@ body.gbx-touch canvas { touch-action: none; }`;
             const KIND_SCALE = { Chicken: 0.4, Sparrow: 0.36, Peacock: 0.56, Bike: 0.78, Cycle: 0.76, Cart: 0.94, Car: 0.92 };
             const HAS_ENT_ART = !!ART.meta.Villager_Man_v0_S;
             function entityDir(e, now) {
-                const dx = e.x - (e._lx ?? e.x), dy = e.y - (e._ly ?? e.y);
+                let dx = e.x - (e._lx ?? e.x), dy = e.y - (e._ly ?? e.y);
                 e._lx = e.x; e._ly = e.y;
+                if (Math.abs(dx) + Math.abs(dy) <= 1e-4 && e.targetX !== undefined && e.targetY !== undefined) {
+                    const tdx = e.targetX - e.x, tdy = e.targetY - e.y;
+                    if (Math.abs(tdx) + Math.abs(tdy) > 1e-4) {
+                        return Math.abs(tdx) > Math.abs(tdy) ? (tdx > 0 ? 'E' : 'W') : (tdy > 0 ? 'S' : 'N');
+                    }
+                }
                 if (Math.abs(dx) + Math.abs(dy) > 1e-4) { e._dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N'); e._mv = now; }
                 return e._dir || 'S';
             }
@@ -19166,14 +19309,15 @@ const GBTheme = (function () {
         .landing-content::before { top: 0; border-bottom: 2px solid var(--brass); }
         .landing-content::after { bottom: 0; border-top: 2px solid var(--brass); }
         .landing-heritage-strip {
-            display: inline-flex; align-items: center; align-self: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+            display: inline-flex; align-items: center; align-self: center; gap: 4px 6px; flex-wrap: wrap; justify-content: center;
             background: rgba(23, 56, 84, 0.08);
             border: 1px solid rgba(23, 56, 84, 0.22);
             border-radius: 999px;
-            padding: 2px 10px;
+            padding: 3px 10px;
             font-size: clamp(0.62rem, 1.4vh, 0.72rem); font-weight: 700; color: #194462;
             letter-spacing: 0.4px; margin-bottom: clamp(4px, 1.1vh, 12px);
         }
+        .landing-heritage-strip > span { white-space: nowrap; }
         .landing-quickbar {
             margin-top: clamp(8px, 1.5vh, 14px);
             padding-top: clamp(6px, 1.2vh, 11px);
@@ -19185,9 +19329,27 @@ const GBTheme = (function () {
         }
         .gb-lp-style-pill {
             padding: 4px 9px; border-radius: 999px; font-size: clamp(0.64rem, 1.3vh, 0.72rem); font-weight: 700;
-            min-height: 28px; box-sizing: border-box;
+            min-height: 28px; box-sizing: border-box; white-space: nowrap;
             background: rgba(255, 250, 240, 0.85); color: #3c2416;
             border: 1px solid #c3aa80; cursor: pointer; transition: all 0.15s;
+        }
+        @media (max-width: 440px) {
+            .landing-heritage-strip {
+                font-size: 0.58rem;
+                gap: 3px 6px;
+                padding: 3px 8px;
+                letter-spacing: 0.2px;
+            }
+            .landing-heritage-strip > span:nth-child(even) {
+                display: none;
+            }
+            .landing-quick-styles {
+                gap: 3px 4px;
+            }
+            .gb-lp-style-pill {
+                padding: 3px 7px;
+                font-size: 0.62rem;
+            }
         }
         .gb-lp-style-pill:hover { border-color: #1b6340; background: #fffdf6; }
         .gb-lp-style-pill.active {
@@ -19829,10 +19991,17 @@ const GBTheme = (function () {
         #gb-touch-tip.show { display: flex; }
         #gb-touch-tip .gb-tt-name { font-weight: 700; }
         #gb-touch-tip .gb-tt-sub { font-size: 0.67rem; font-weight: 700; color: var(--brass-light); }
+        body.gb-touch-tip-open #gbx-hint {
+            opacity: 0 !important;
+            transition: opacity 0.12s;
+            pointer-events: none;
+        }
 
         #gb-mob-drawer-backdrop {
             position: fixed;
-            inset: 0;
+            inset: 0 !important;
+            height: 100vh;
+            height: 100dvh;
             z-index: 124;
             background: rgba(15, 9, 5, 0.42);
             display: none;
@@ -21714,6 +21883,7 @@ const GBTheme = (function () {
             if (armedBtn) { armedBtn.classList.remove('gb-tap-armed'); armedBtn = null; }
             const tip = document.getElementById('gb-touch-tip');
             if (tip) tip.classList.remove('show');
+            document.body.classList.remove('gb-touch-tip-open');
         };
         _disarmTouchTipFn = disarmTouchTip;
         const getButtonTipLabel = (btn) => {
@@ -21731,6 +21901,7 @@ const GBTheme = (function () {
             tip.querySelector('.gb-tt-name').textContent = label;
             tip.querySelector('.gb-tt-sub').textContent = isUr ? 'عمل کے لیے دوبارہ چھوئیں' : 'Tap again to activate';
             tip.classList.add('show');
+            document.body.classList.add('gb-touch-tip-open');
             armedBtn = btn;
             btn.classList.add('gb-tap-armed');
 
@@ -22419,6 +22590,10 @@ const GBStyle = (function () {
         if (current === 'classic') return false;
         const st = getStyledSprite(img, id);
         if (!st) return false;
+        const prevSmooth = c.imageSmoothingEnabled;
+        const prevQual = ('imageSmoothingQuality' in c) ? c.imageSmoothingQuality : undefined;
+        c.imageSmoothingEnabled = true;
+        if (prevQual !== undefined) c.imageSmoothingQuality = 'high';
         if (st.pad > 0) {
             const px = (st.pad / st.rw) * dw;
             const py = (st.pad / st.rh) * dh;
@@ -22426,6 +22601,8 @@ const GBStyle = (function () {
         } else {
             c.drawImage(st.cv, dx, dy, dw, dh);
         }
+        c.imageSmoothingEnabled = prevSmooth;
+        if (prevQual !== undefined) c.imageSmoothingQuality = prevQual;
         return true;
     }
 
@@ -22461,7 +22638,7 @@ const GBStyle = (function () {
         if (!pat || typeof pat.setTransform !== 'function' || !PAT_MTX) return false;
         const cx = (typeof camera !== 'undefined' && camera.x) ? camera.x * S : 0;
         const cy = (typeof camera !== 'undefined' && camera.y) ? camera.y * S : 0;
-        const cz = (typeof camera !== 'undefined' && camera.zoom) ? Math.max(0.25, Math.min(4.0, camera.zoom)) : 1;
+        const cz = (typeof camera !== 'undefined' && camera.zoom) ? Math.max(0.75, Math.min(1.5, camera.zoom)) : 1;
         const sc = cz * S;
         PAT_MTX.a = sc; PAT_MTX.b = 0;
         PAT_MTX.c = 0;  PAT_MTX.d = sc;
@@ -22478,7 +22655,7 @@ const GBStyle = (function () {
         }
         const cx = (typeof camera !== 'undefined' && camera.x) ? camera.x * S : 0;
         const cy = (typeof camera !== 'undefined' && camera.y) ? camera.y * S : 0;
-        const cz = (typeof camera !== 'undefined' && camera.zoom) ? Math.max(0.25, Math.min(4.0, camera.zoom)) : 1;
+        const cz = (typeof camera !== 'undefined' && camera.zoom) ? Math.max(0.75, Math.min(1.5, camera.zoom)) : 1;
         const sc = cz * S;
         c.save();
         c.translate(cx, cy);
@@ -22623,10 +22800,20 @@ const GBStyle = (function () {
 
     // ---------- Illuminated Frames (Mughal Hashiya, Pahari Jadwal, Watercolor Deckled Edge) ----------
     let cachedTopCss = 0;
+    let cachedBotCss = 0;
     let topOffsetDirty = true;
     let topOffsetWatchersAttached = false;
 
     function markTopOffsetDirty() { topOffsetDirty = true; }
+
+    function currentDarkness() {
+        const t = (typeof state !== 'undefined' && typeof state.time === 'number') ? state.time : 12;
+        const h = ((t % 24) + 24) % 24;
+        if (h >= 7.5 && h <= 16.5) return 0;
+        if (h >= 20 || h <= 4.5) return 1;
+        if (h > 16.5) return Math.min(1, (h - 16.5) / 3.5);
+        return Math.min(1, (7.5 - h) / 3.0);
+    }
 
     function attachTopOffsetWatchers() {
         if (topOffsetWatchersAttached || typeof window === 'undefined') return;
@@ -22646,20 +22833,34 @@ const GBStyle = (function () {
         } catch (e) { }
     }
 
+    function refreshInsets() {
+        if (!topOffsetDirty) return;
+        topOffsetDirty = false;
+        try {
+            const cs = getComputedStyle(document.documentElement);
+            const pt = parseFloat(cs.getPropertyValue('--gbx-top'));
+            const pb = parseFloat(cs.getPropertyValue('--gbx-bot'));
+            cachedTopCss = pt > 0 ? pt : 0;
+            cachedBotCss = pb > 0 ? pb : 0;
+        } catch (e) { cachedTopCss = 0; cachedBotCss = 0; }
+    }
+
     function getDynamicTopOffset(S, fallbackPx) {
         if (typeof document !== 'undefined' && document.body && document.body.classList.contains('gb-on-landing')) {
             return Math.round(14 * S);
         }
-        if (topOffsetDirty) {
-            topOffsetDirty = false;
-            try {
-                const raw = getComputedStyle(document.documentElement).getPropertyValue('--gbx-top');
-                const parsed = parseFloat(raw);
-                cachedTopCss = parsed > 0 ? parsed : 0;
-            } catch (e) { cachedTopCss = 0; }
-        }
+        refreshInsets();
         const topCss = cachedTopCss > 0 ? cachedTopCss : fallbackPx;
         return Math.round(topCss * S);
+    }
+
+    function getDynamicBottomOffset(S) {
+        if (typeof document !== 'undefined' && document.body && document.body.classList.contains('gb-on-landing')) {
+            return Math.round(14 * S);
+        }
+        refreshInsets();
+        const botCss = cachedBotCss > 0 ? cachedBotCss : 0;
+        return Math.round(botCss * S);
     }
 
     // ---------- Cached Gradient Helpers for Illuminated Frames (Zero Offscreen Canvases!) ----------
@@ -22686,25 +22887,29 @@ const GBStyle = (function () {
         return grad;
     }
 
-    function drawMughalRoyalFrame(c, W, H, S) {
-        const topOff = getDynamicTopOffset(S, 64), pad = Math.round(16 * S);
-        const x0 = pad, y0 = topOff, x1 = W - pad, y1 = H - pad;
+    function drawMughalRoyalFrame(c, W, H, S, dk) {
+        const topOff = getDynamicTopOffset(S, 64), botOff = getDynamicBottomOffset(S), pad = Math.round(16 * S);
+        const x0 = pad, y0 = topOff, x1 = W - pad, y1 = H - Math.max(pad, botOff);
         if (x1 - x0 < 140 || y1 - y0 < 140) return;
 
         c.save();
         c.fillStyle = 'rgba(232, 212, 170, 0.88)';
         if (y0 <= Math.round(20 * S)) c.fillRect(0, 0, W, y0);
-        else c.fillRect(0, topOff - 4 * S, W, 6 * S);
         c.fillRect(0, y0, x0, H - y0);
         c.fillRect(x1, y0, W - x1, H - y0);
         c.fillRect(0, y1, W, H - y1);
 
-        c.fillStyle = getCachedSkyGradient(c, 'mughal_royal', W, y0, S, 115, [
-            [0, 'rgba(216, 162, 54, 0.28)'],
-            [0.5, 'rgba(228, 184, 92, 0.08)'],
-            [1, 'rgba(228, 184, 92, 0)']
-        ]);
-        c.fillRect(x0, y0, x1 - x0, 115 * S);
+        const skyGain = 1 - (dk || 0) * 0.78;
+        if (skyGain > 0.02) {
+            c.globalAlpha = skyGain;
+            c.fillStyle = getCachedSkyGradient(c, 'mughal_royal', W, y0, S, 115, [
+                [0, 'rgba(216, 162, 54, 0.28)'],
+                [0.5, 'rgba(228, 184, 92, 0.08)'],
+                [1, 'rgba(228, 184, 92, 0)']
+            ]);
+            c.fillRect(x0, y0, x1 - x0, 115 * S);
+            c.globalAlpha = 1;
+        }
 
         c.strokeStyle = 'rgba(24, 56, 108, 0.90)'; c.lineWidth = 5.5 * S; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = 'rgba(222, 174, 68, 0.96)'; c.lineWidth = 2.6 * S; c.strokeRect(x0 + 5.5 * S, y0 + 5.5 * S, (x1 - x0) - 11 * S, (y1 - y0) - 11 * S);
@@ -22726,34 +22931,39 @@ const GBStyle = (function () {
         c.restore();
     }
 
-    function drawPahariFrame(c, W, H, S) {
-        const topOff = getDynamicTopOffset(S, 64), pad = Math.round(14 * S);
-        const x0 = pad, y0 = topOff, x1 = W - pad, y1 = H - pad;
+    function drawPahariFrame(c, W, H, S, dk) {
+        const topOff = getDynamicTopOffset(S, 64), botOff = getDynamicBottomOffset(S), pad = Math.round(14 * S);
+        const x0 = pad, y0 = topOff, x1 = W - pad, y1 = H - Math.max(pad, botOff);
         if (x1 - x0 < 140 || y1 - y0 < 140) return;
 
         c.save();
-        c.fillStyle = getCachedSkyGradient(c, 'mughal_pahari', W, y0, S, 135, [
-            [0, 'rgba(232, 174, 122, 0.30)'],
-            [0.55, 'rgba(242, 210, 172, 0.09)'],
-            [1, 'rgba(242, 210, 172, 0)']
-        ]);
-        c.fillRect(x0, y0, x1 - x0, 135 * S);
+        const skyGain = 1 - (dk || 0) * 0.78;
+        if (skyGain > 0.02) {
+            c.globalAlpha = skyGain;
+            c.fillStyle = getCachedSkyGradient(c, 'mughal_pahari', W, y0, S, 135, [
+                [0, 'rgba(232, 174, 122, 0.30)'],
+                [0.55, 'rgba(242, 210, 172, 0.09)'],
+                [1, 'rgba(242, 210, 172, 0)']
+            ]);
+            c.fillRect(x0, y0, x1 - x0, 135 * S);
 
-        const drawScrollCloud = (cx, cy, sc) => {
-            c.save(); c.translate(cx, cy); c.scale(sc * S, sc * S);
-            c.beginPath();
-            c.moveTo(-46, 6);
-            c.bezierCurveTo(-40, -11, -20, -15, -8, -4);
-            c.bezierCurveTo(0, -19, 24, -17, 28, -2);
-            c.bezierCurveTo(38, -9, 50, 0, 42, 8);
-            c.bezierCurveTo(22, 12, -20, 12, -46, 6);
-            c.closePath();
-            c.fillStyle = 'rgba(252, 244, 224, 0.44)'; c.fill();
-            c.strokeStyle = 'rgba(156, 98, 56, 0.44)'; c.lineWidth = 1.3; c.stroke();
-            c.restore();
-        };
-        drawScrollCloud(x0 + (x1 - x0) * 0.15, y0 + 38 * S, 1.2);
-        drawScrollCloud(x0 + (x1 - x0) * 0.85, y0 + 42 * S, 1.1);
+            const drawScrollCloud = (cx, cy, sc) => {
+                c.save(); c.translate(cx, cy); c.scale(sc * S, sc * S);
+                c.beginPath();
+                c.moveTo(-46, 6);
+                c.bezierCurveTo(-40, -11, -20, -15, -8, -4);
+                c.bezierCurveTo(0, -19, 24, -17, 28, -2);
+                c.bezierCurveTo(38, -9, 50, 0, 42, 8);
+                c.bezierCurveTo(22, 12, -20, 12, -46, 6);
+                c.closePath();
+                c.fillStyle = 'rgba(252, 244, 224, 0.44)'; c.fill();
+                c.strokeStyle = 'rgba(156, 98, 56, 0.44)'; c.lineWidth = 1.3; c.stroke();
+                c.restore();
+            };
+            drawScrollCloud(x0 + (x1 - x0) * 0.15, y0 + 38 * S, 1.2);
+            drawScrollCloud(x0 + (x1 - x0) * 0.85, y0 + 42 * S, 1.1);
+            c.globalAlpha = 1;
+        }
 
         c.strokeStyle = 'rgba(166, 52, 38, 0.88)'; c.lineWidth = 7.0 * S; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = 'rgba(248, 238, 214, 0.92)'; c.lineWidth = 2.0 * S; c.strokeRect(x0 + 5.5 * S, y0 + 5.5 * S, (x1 - x0) - 11 * S, (y1 - y0) - 11 * S);
@@ -22819,6 +23029,9 @@ const GBStyle = (function () {
         if (!W || !H) return;
         const S = (typeof effectiveScale === 'number' && effectiveScale > 0) ? effectiveScale : 1;
         const lowFill = isCoarseOrLowMem || (typeof GBX !== 'undefined' && GBX.gfx && GBX.gfx() < 2);
+        const dk = currentDarkness();
+        const nightTaper = dk > 0.25 ? (1 - Math.min(1, (dk - 0.25) / 0.75) * 0.42) : 1;
+        const borderTaper = dk > 0.25 ? (1 - Math.min(1, (dk - 0.25) / 0.75) * 0.52) : 1;
 
         c.save();
         c.setTransform(1, 0, 0, 1, 0, 0);
@@ -22830,11 +23043,11 @@ const GBStyle = (function () {
                 c.globalCompositeOperation = 'destination-over';
                 c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
                 c.globalCompositeOperation = 'multiply';
-                c.globalAlpha = 0.28; fillWorldPattern(c, pat, W, H, S, locked);
+                c.globalAlpha = 0.28 * nightTaper; fillWorldPattern(c, pat, W, H, S, locked);
             }
             c.globalCompositeOperation = 'source-over';
             c.globalAlpha = 1;
-            drawMughalRoyalFrame(c, W, H, S);
+            drawMughalRoyalFrame(c, W, H, S, dk);
         } else if (current === 'mughal_pahari') {
             const pat = vellumPattern(c);
             if (pat) {
@@ -22842,12 +23055,12 @@ const GBStyle = (function () {
                 c.globalCompositeOperation = 'destination-over';
                 c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
                 c.globalCompositeOperation = 'multiply';
-                c.globalAlpha = 0.30; fillWorldPattern(c, pat, W, H, S, locked);
+                c.globalAlpha = 0.30 * nightTaper; fillWorldPattern(c, pat, W, H, S, locked);
             }
             c.globalAlpha = 1;
-            drawWatercolorPageFrame(c, W, H, S, '142,102,58', 0.26, 64);
+            drawWatercolorPageFrame(c, W, H, S, '142,102,58', 0.26 * borderTaper, 64);
             c.globalCompositeOperation = 'source-over';
-            drawPahariFrame(c, W, H, S);
+            drawPahariFrame(c, W, H, S, dk);
         } else if (current === 'watercolor_ink') {
             const pat = coldPressPattern(c);
             if (pat) {
@@ -22855,15 +23068,15 @@ const GBStyle = (function () {
                 c.globalCompositeOperation = 'destination-over';
                 c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
                 c.globalCompositeOperation = 'multiply';
-                c.globalAlpha = lowFill ? 0.36 : 0.32; fillWorldPattern(c, pat, W, H, S, locked);
+                c.globalAlpha = (lowFill ? 0.36 : 0.32) * nightTaper; fillWorldPattern(c, pat, W, H, S, locked);
                 if (!lowFill) {
                     c.globalCompositeOperation = 'overlay';
-                    c.globalAlpha = 0.14; fillWorldPattern(c, pat, W, H, S, locked);
+                    c.globalAlpha = 0.14 * nightTaper; fillWorldPattern(c, pat, W, H, S, locked);
                 }
             }
             c.globalCompositeOperation = 'source-over';
             c.globalAlpha = 1;
-            drawWatercolorPageFrame(c, W, H, S, '248,242,230', 0.78, 58);
+            drawWatercolorPageFrame(c, W, H, S, '248,242,230', 0.78 * borderTaper, 58);
         } else if (current === 'watercolor_wet') {
             const pat = roughRagPattern(c);
             if (pat) {
@@ -22871,17 +23084,17 @@ const GBStyle = (function () {
                 c.globalCompositeOperation = 'destination-over';
                 c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
                 c.globalCompositeOperation = 'multiply';
-                c.globalAlpha = lowFill ? 0.44 : 0.40; fillWorldPattern(c, pat, W, H, S, locked);
+                c.globalAlpha = (lowFill ? 0.44 : 0.40) * nightTaper; fillWorldPattern(c, pat, W, H, S, locked);
                 if (!lowFill) {
                     c.globalCompositeOperation = 'overlay';
-                    c.globalAlpha = 0.18; fillWorldPattern(c, pat, W, H, S, locked);
+                    c.globalAlpha = 0.18 * nightTaper; fillWorldPattern(c, pat, W, H, S, locked);
                 }
             }
             c.globalCompositeOperation = 'multiply';
             c.globalAlpha = 1;
-            drawWatercolorPageFrame(c, W, H, S, '118,108,98', 0.34, 58);
+            drawWatercolorPageFrame(c, W, H, S, '118,108,98', 0.34 * nightTaper, 58);
             c.globalCompositeOperation = 'source-over';
-            drawWatercolorPageFrame(c, W, H, S, '239,229,210', 0.48, 58);
+            drawWatercolorPageFrame(c, W, H, S, '239,229,210', 0.48 * borderTaper, 58);
         }
 
         c.restore();
@@ -25182,10 +25395,12 @@ const GBRadiance = (function () {
                 } else {
                     const mx = Math.max(r, g, b);
                     const falloff = Math.pow(mx / 255, 1.35);
+                    const edgeDist = Math.min(x, y, gs - 1 - x, gs - 1 - y);
+                    const edgeFade = edgeDist < 3 ? (edgeDist + 0.5) / 3.5 : 1;
                     data[pi] = r;
                     data[pi + 1] = g;
                     data[pi + 2] = b;
-                    data[pi + 3] = Math.min(230, Math.round(falloff * (0.42 + 0.56 * dk) * 255));
+                    data[pi + 3] = Math.min(230, Math.round(falloff * edgeFade * (0.42 + 0.56 * dk) * 255));
                 }
             }
         }
@@ -25299,9 +25514,25 @@ const GBRadiance = (function () {
                 c.fill();
             }
 
+            const drawRipple = (rx, ry, rw, lw, rCol, gCol, bCol, alpha) => {
+                if (rw <= 2) return;
+                const lg = c.createLinearGradient(rx, ry, rx + rw, ry);
+                lg.addColorStop(0, `rgba(${rCol}, ${gCol}, ${bCol}, 0)`);
+                lg.addColorStop(0.5, `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`);
+                lg.addColorStop(1, `rgba(${rCol}, ${gCol}, ${bCol}, 0)`);
+                c.save();
+                c.strokeStyle = lg;
+                c.lineWidth = lw;
+                c.lineCap = 'round';
+                c.beginPath();
+                c.moveTo(rx, ry);
+                c.lineTo(rx + rw, ry);
+                c.stroke();
+                c.restore();
+            };
+
             if (dk <= 0.65 && (tm >= 16.8 || tm <= 7.2)) {
-                c.fillStyle = 'rgba(255, 232, 178, 0.18)';
-                c.fillRect(cx - hw * 0.42, cy - hh * 0.25, hw * 0.84, 2.2);
+                drawRipple(cx - hw * 0.42, cy - hh * 0.25 + 1.1, hw * 0.84, 2.2, 255, 232, 178, 0.20);
             }
 
             // Soft flipped bank-building reflection on High GFX (non-low-memory)
@@ -25313,11 +25544,23 @@ const GBRadiance = (function () {
                     if (bx < 0 || by < 0 || bx >= mapSize || by >= mapSize) continue;
                     const bt = state.grid[by][bx];
                     if (!bt || !bt.building || bt.building === 'None' || LIT_ROADS.has(bt.building) || bt.building === 'DirtPath' || bt.building === 'Farm') continue;
-                    // Draw a subtle warm/cool architectural silhouette reflection proportional to bank height
+                    // Draw a subtle warm/cool architectural silhouette reflection fading smoothly to alpha 0
                     const bh = Math.min(28, estimateHeight(bt.building, null) * 11);
+                    const rh = Math.max(4, bh * 0.68);
+                    const ry0 = cy - hh + 2;
                     const waveOff = Math.sin(now / 650 + x * 1.4 + y * 1.1) * 1.6;
-                    c.fillStyle = dk > 0.45 ? 'rgba(255, 198, 112, 0.18)' : 'rgba(54, 42, 32, 0.13)';
-                    c.fillRect(cx - hw * 0.52 + waveOff, cy - hh + 2, hw * 1.04, bh * 0.65);
+                    const rg = c.createLinearGradient(0, ry0, 0, ry0 + rh);
+                    if (dk > 0.45) {
+                        rg.addColorStop(0, 'rgba(255, 198, 112, 0.18)');
+                        rg.addColorStop(0.55, 'rgba(255, 198, 112, 0.07)');
+                        rg.addColorStop(1, 'rgba(255, 198, 112, 0)');
+                    } else {
+                        rg.addColorStop(0, 'rgba(54, 42, 32, 0.13)');
+                        rg.addColorStop(0.55, 'rgba(54, 42, 32, 0.05)');
+                        rg.addColorStop(1, 'rgba(54, 42, 32, 0)');
+                    }
+                    c.fillStyle = rg;
+                    c.fillRect(cx - hw * 0.52 + waveOff, ry0, hw * 1.04, rh);
                     break;
                 }
             }
@@ -25339,21 +25582,22 @@ const GBRadiance = (function () {
                         const a = Math.min(0.45, lum * (0.28 + 0.4 * dk));
                         const ripY = cy - 4 + ((now / 380 + x * 1.7 + y * 2.3) % 10);
                         const ripShift = Math.sin(now / 520 + x * 2.1 + y) * 3.5;
-                        c.fillStyle = `rgba(${Math.round(m[0] * 255)}, ${Math.round(m[1] * 255)}, ${Math.round(m[2] * 255)}, ${a.toFixed(3)})`;
+                        const mr = Math.round(m[0] * 255), mg = Math.round(m[1] * 255), mb = Math.round(m[2] * 255);
                         if (useClip) {
-                            c.fillRect(cx - hw * 0.48 + ripShift, ripY, hw * 0.96, 2.2);
-                            c.fillRect(cx - hw * 0.30 - ripShift * 0.7, (ripY + 5) > cy + hh ? ripY - 7 : ripY + 5, hw * 0.6, 1.5);
+                            drawRipple(cx - hw * 0.48 + ripShift, ripY + 1.1, hw * 0.96, 2.2, mr, mg, mb, a);
+                            const ripY2 = (ripY + 5) > cy + hh ? ripY - 7 : ripY + 5;
+                            drawRipple(cx - hw * 0.30 - ripShift * 0.7, ripY2 + 0.75, hw * 0.6, 1.5, mr, mg, mb, a * 0.85);
                         } else {
-                            // Inset ripple bars mathematically guaranteed inside the isometric diamond
+                            // Inset ripples mathematically guaranteed inside the isometric diamond
                             const maxH1 = Math.max(0, hw * (1 - Math.abs(ripY - cy) / hh) * 0.88);
                             const w1 = Math.min(hw * 0.90, maxH1 * 1.6);
                             const s1 = Math.max(-maxH1 + w1 * 0.5, Math.min(maxH1 - w1 * 0.5, ripShift));
-                            if (w1 > 2) c.fillRect(cx - w1 * 0.5 + s1, ripY, w1, 2.2);
+                            drawRipple(cx - w1 * 0.5 + s1, ripY + 1.1, w1, 2.2, mr, mg, mb, a);
                             const ripY2 = (ripY + 5) > cy + hh * 0.65 ? ripY - 7 : ripY + 5;
                             const maxH2 = Math.max(0, hw * (1 - Math.abs(ripY2 - cy) / hh) * 0.85);
                             const w2 = Math.min(hw * 0.58, maxH2 * 1.5);
                             const s2 = Math.max(-maxH2 + w2 * 0.5, Math.min(maxH2 - w2 * 0.5, -ripShift * 0.7));
-                            if (w2 > 2) c.fillRect(cx - w2 * 0.5 + s2, ripY2, w2, 1.5);
+                            drawRipple(cx - w2 * 0.5 + s2, ripY2 + 0.75, w2, 1.5, mr, mg, mb, a * 0.85);
                         }
                     }
                 }
@@ -25382,7 +25626,7 @@ const GBRadiance = (function () {
             c.globalAlpha = 0.85;
         } else {
             c.globalCompositeOperation = 'screen';
-            c.globalAlpha = Math.min(0.62, 0.16 + 0.46 * dk);
+            c.globalAlpha = Math.min(0.48, 0.14 + 0.36 * dk);
         }
         c.drawImage(radCv, 0, 0, gs, gs, 0, 0, gs, gs);
         c.restore();
