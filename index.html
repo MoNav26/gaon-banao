@@ -1020,6 +1020,10 @@
             max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
         }
         #landing-page { z-index: 150 !important; }
+        #top-bar, #toolbar, #selection-panel, #advisor-modal, #progression-modal, #tax-modal, #event-modal, #win-modal, #gameover-modal, .modal-card, #landing-page {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
         #selection-panel h3,
         #advisor-modal h3, #progression-modal h3, #tax-modal h3, #event-modal h3, #win-modal h3, #gameover-modal h3,
         .modal-card h3 {
@@ -1259,8 +1263,11 @@
         body.gb-on-landing #gbx-onboard,
         body.gb-on-landing #gb-mob-bar,
         body.gb-on-landing #gb-mob-drawer,
+        body.gb-on-landing #gb-mob-drawer-backdrop,
         body.gb-on-landing #gb-touch-tip,
         body.gb-on-landing #tile-tooltip,
+        body.gb-on-landing #gbx-touchbar,
+        body.gb-on-landing #gbx-toast,
         body.gb-on-landing #gb-style-menu {
             visibility: hidden !important;
             pointer-events: none !important;
@@ -1349,7 +1356,7 @@
         }
         body.urdu .landing-title {
             font-size: clamp(1.7rem, min(7.8vw, 5vh), 2.65rem) !important;
-            line-height: 1.35 !important;
+            line-height: 1.48 !important;
         }
         .landing-urdu-crest {
             font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
@@ -1629,6 +1636,7 @@
             #gb-quick-tools { gap: 4px; padding: 5px 6px; }
             .gb-qt-btn { width: 46px; height: 52px; }
             #toolbar { max-width: min(740px, calc(100vw - 440px)) !important; left: calc(50% - 44px) !important; }
+            body.urdu #toolbar { left: calc(50% + 44px) !important; }
         }
         @media (max-width: 960px) {
             #gb-quick-tools {
@@ -2154,10 +2162,10 @@
         }
         #gb-style-menu::-webkit-scrollbar { display: none; }
         body.urdu #gb-style-menu {
-            left: auto;
-            right: max(14px, env(safe-area-inset-right, 0px));
-            max-height: calc(100vh - var(--gbx-top, 62px) - 308px - env(safe-area-inset-bottom, 0px));
-            max-height: calc(100dvh - var(--gbx-top, 62px) - 308px - env(safe-area-inset-bottom, 0px));
+            left: max(14px, env(safe-area-inset-left, 0px));
+            right: auto;
+            max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
         }
         html.gbx-phone body.urdu #gb-style-menu {
             left: max(14px, env(safe-area-inset-left, 0px));
@@ -3770,6 +3778,7 @@
                 camera.y = h / 2 - center.y * camera.zoom;
             }
             resizeCanvas._w = w; resizeCanvas._h = h;
+            if (typeof clampCamera === 'function') clampCamera();
         }
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
@@ -3780,8 +3789,8 @@
             const z = camera.zoom || 1;
             const halfW = (GRID_SIZE * TILE_W) * 0.5;
             const fullH = GRID_SIZE * TILE_H;
-            const slackX = Math.max(160, vw * 0.35);
-            const slackY = Math.max(140, vh * 0.35);
+            const slackX = Math.min(480, Math.max(160, vw * 0.35));
+            const slackY = Math.min(360, Math.max(140, vh * 0.35));
             const minX = Math.min(vw * 0.5 - halfW * z - slackX, vw - halfW * z - slackX);
             const maxX = Math.max(vw * 0.5 + halfW * z + slackX, halfW * z + slackX);
             const minY = Math.min(vh * 0.5 - fullH * z - slackY, vh - fullH * z - slackY);
@@ -3917,7 +3926,7 @@
             if (!dy) return;
             dy = Math.max(-180, Math.min(180, dy));
             const oldZoom = camera.zoom;
-            const factor = Math.exp(-dy * 0.0015);
+            const factor = Math.exp(-dy * (e.ctrlKey ? 0.0045 : 0.0015));
             let newZoom = oldZoom * factor;
             newZoom = Math.max(0.25, Math.min(4.0, newZoom));
             if (newZoom === oldZoom) return;
@@ -8880,11 +8889,13 @@
             const bankInt = t.bankInterest || 0;
             const pkInc = t.pkIncome || 0;
             const ndsRent = t.ndsRent || 0;
-            const totalNet = (t.taxRevenue || 0) + (t.commercialRevenue || 0) + (t.industrialRevenue || 0) + bankInt + pkInc + ndsRent - (t.civicUpkeep || 0) - (t.popUpkeep || 0);
+            const gbxInc = t.gbxIncome || 0;
+            const totalNet = (t.taxRevenue || 0) + (t.commercialRevenue || 0) + (t.industrialRevenue || 0) + bankInt + pkInc + ndsRent + gbxInc - (t.civicUpkeep || 0) - (t.popUpkeep || 0);
             const extraRows = []
                 .concat(bankInt ? [lang === 'ur' ? `<span>بینک منافع</span><span style="text-align:right;">${fmt(bankInt)}</span>` : `<span>Bank interest</span><span style="text-align:right;">${fmt(bankInt)}</span>`] : [])
                 .concat(pkInc ? [lang === 'ur' ? `<span>گاؤں تجارت (PK)</span><span style="text-align:right;">${fmt(pkInc)}</span>` : `<span>Village trades</span><span style="text-align:right;">${fmt(pkInc)}</span>`] : [])
                 .concat(ndsRent ? [lang === 'ur' ? `<span>محلہ کرایہ</span><span style="text-align:right;">${fmt(ndsRent)}</span>` : `<span>Mohalla rent</span><span style="text-align:right;">${fmt(ndsRent)}</span>`] : [])
+                .concat(gbxInc ? [lang === 'ur' ? `<span>واقعات و انعام</span><span style="text-align:right;">${fmt(gbxInc)}</span>` : `<span>Events & bonuses</span><span style="text-align:right;">${fmt(gbxInc)}</span>`] : [])
                 .join('');
             const html = lang === 'ur'
                 ? `<div style="display:grid; grid-template-columns: 1fr auto; gap: 4px 12px;">
@@ -9526,7 +9537,7 @@
                 if (window.GBX) GBX.onNewDay();
                 if (window.NDS) NDS.onNewDay();
                 if (state.economyToday) {
-                    state.economyToday.netCash = (state.economyToday.taxRevenue || 0) + (state.economyToday.commercialRevenue || 0) + (state.economyToday.industrialRevenue || 0) + (state.economyToday.bankInterest || 0) + (state.economyToday.pkIncome || 0) + (state.economyToday.ndsRent || 0) - (state.economyToday.civicUpkeep || 0) - (state.economyToday.popUpkeep || 0);
+                    state.economyToday.netCash = (state.economyToday.taxRevenue || 0) + (state.economyToday.commercialRevenue || 0) + (state.economyToday.industrialRevenue || 0) + (state.economyToday.bankInterest || 0) + (state.economyToday.pkIncome || 0) + (state.economyToday.ndsRent || 0) + (state.economyToday.gbxIncome || 0) - (state.economyToday.civicUpkeep || 0) - (state.economyToday.popUpkeep || 0);
                 }
 
                 if (state.cash < 0) {
@@ -9581,7 +9592,12 @@
             ctx: null, master: null, sfxBus: null, musicBus: null, ambientBus: null,
             muted: false, musicMuted: true, volume: 0.5, musicVolume: 0.10, ambientVolume: 0.10,
             init() {
-                if (this.ctx) return;
+                if (this.ctx) {
+                    if ((this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') && typeof this.ctx.resume === 'function') {
+                        try { this.ctx.resume().catch(() => {}); } catch (e) {}
+                    }
+                    return;
+                }
                 try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return; }
                 this.master = this.ctx.createGain();
                 this.master.gain.value = this.muted ? 0 : this.volume;
@@ -9607,6 +9623,7 @@
                 g.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 0.01);
                 g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
                 o.connect(g).connect(bus || this.sfxBus);
+                o.onended = () => { o.onended = null; try { o.disconnect(); } catch (e) {} try { g.disconnect(); } catch (e) {} };
                 o.start(); o.stop(this.ctx.currentTime + dur);
             },
             sweep(fromFreq, toFreq, dur, type = 'sine', vol = 1, bus = null) {
@@ -9619,10 +9636,12 @@
                 g.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 0.01);
                 g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
                 o.connect(g).connect(bus || this.sfxBus);
+                o.onended = () => { o.onended = null; try { o.disconnect(); } catch (e) {} try { g.disconnect(); } catch (e) {} };
                 o.start(); o.stop(this.ctx.currentTime + dur);
             },
             noise(dur, vol = 0.3, filter = null, bus = null) {
                 if (!this.ctx) return;
+                dur = Math.max(0.01, dur);
                 const sr = this.ctx.sampleRate;
                 const needLen = Math.max(1, Math.ceil(sr * dur));
                 if (!this._noiseBuf || this._noiseBuf.sampleRate !== sr || this._noiseBuf.length < needLen) {
@@ -9635,18 +9654,26 @@
                 const src = this.ctx.createBufferSource();
                 src.buffer = this._noiseBuf;
                 let node = src;
+                let _flt = null;
                 if (filter) {
-                    const f = this.ctx.createBiquadFilter();
-                    f.type = filter.type || 'lowpass';
-                    f.frequency.value = filter.freq || 1000;
-                    node.connect(f);
-                    node = f;
+                    _flt = this.ctx.createBiquadFilter();
+                    _flt.type = filter.type || 'lowpass';
+                    _flt.frequency.value = filter.freq || 1000;
+                    node.connect(_flt);
+                    node = _flt;
                 }
                 const g = this.ctx.createGain();
+                const atk = Math.min(0.02, Math.max(0.002, dur * 0.35));
                 g.gain.setValueAtTime(0, this.ctx.currentTime);
-                g.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 0.02);
+                g.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + atk);
                 g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
                 node.connect(g).connect(bus || this.sfxBus);
+                src.onended = () => {
+                    src.onended = null;
+                    try { src.disconnect(); } catch (e) {}
+                    if (_flt) { try { _flt.disconnect(); } catch (e) {} }
+                    try { g.disconnect(); } catch (e) {}
+                };
                 src.start(0, 0, dur);
             },
             drone(freq, type = 'sine', vol = 0.05, bus = null) {
@@ -9691,6 +9718,8 @@
         };
         document.addEventListener('click', () => audio.init(), { once: true });
         document.addEventListener('keydown', () => audio.init(), { once: true });
+        document.addEventListener('touchstart', () => audio.init(), { once: true, passive: true });
+        document.addEventListener('pointerdown', () => audio.init(), { once: true, passive: true });
 
         audio.sounds = {
             uiClick: (a) => a.tone(800, 0.04, 'square', 0.15),
@@ -9932,8 +9961,8 @@
                     if (slotModal) closeSlotModal();
                 }
             }
-            if (e.key === '1') selectTool('Road');
-            if (e.key === '2') selectTool('MudHut');
+            if (e.key === '1' || (!e.shiftKey && e.code === 'Digit1')) selectTool('Road');
+            if (e.key === '2' || (!e.shiftKey && e.code === 'Digit2')) selectTool('MudHut');
             if (e.key === '3') selectTool('Farm');
             if (e.key === '4') selectTool('Well');
             if (e.key === '5') selectTool('Park');
@@ -12109,8 +12138,12 @@ window.GBX_ROAD_TILES = {
                 const plan = planNewVillage(makeRng((Date.now() ^ 0x5a3c9) >>> 0));
                 if (!plan) return false;
                 suppressFx = true;
-                applyPlan(plan);
-                refreshAll();
+                try {
+                    applyPlan(plan);
+                    refreshAll();
+                } finally {
+                    suppressFx = false;
+                }
                 let housePop = 0;
                 for (let y = 0; y < GRID_SIZE; y++) for (let x = 0; x < GRID_SIZE; x++) {
                     const cfg = BUILDINGS[state.grid[y][x].building];
@@ -12136,7 +12169,7 @@ window.GBX_ROAD_TILES = {
                 confirmAt = 0;
                 isLandingShowcase = false;
                 let startCash = 10000;
-                try { const c = parseInt(localStorage.getItem('gaonBanaoStartCash')); if (!isNaN(c)) startCash = c; } catch (e) {}
+                try { const c = parseInt(localStorage.getItem('gaonBanaoStartCash'), 10); if (Number.isFinite(c) && c >= 0) startCash = c; } catch (e) {}
                 resetGameState(startCash);
                 resetProg(false);
                 suppressFx = true;
@@ -12177,6 +12210,7 @@ window.GBX_ROAD_TILES = {
                 let budget = state.cash;
                 for (const p of plan.buildings) {
                     const b = p[2] === 'MudHut' ? ht : p[2];
+                    if (!BUILDINGS[b]) continue;
                     const c = BUILDINGS[b].cost;
                     if (c <= budget) { kept.push(p); budget -= c; }
                 }
@@ -12185,8 +12219,8 @@ window.GBX_ROAD_TILES = {
                     plan.roads = allRoads.slice();
                     plan.clearForest = allForest.slice();
                     pruneNewRoads(plan, new Set(kept.map(([x, y]) => K(x, y))));
-                    const roadCost = plan.roads.reduce((s, [, , b]) => s + BUILDINGS[b].cost, 0);
-                    const bldCost = kept.reduce((s, [, , b0]) => s + BUILDINGS[b0 === 'MudHut' ? ht : b0].cost, 0);
+                    const roadCost = plan.roads.reduce((s, [, , b]) => s + (BUILDINGS[b] ? BUILDINGS[b].cost : 0), 0);
+                    const bldCost = kept.reduce((s, [, , b0]) => { const b = b0 === 'MudHut' ? ht : b0; return s + (BUILDINGS[b] ? BUILDINGS[b].cost : 0); }, 0);
                     if (roadCost + bldCost <= state.cash) break;
                     kept.pop();
                 }
@@ -12203,6 +12237,7 @@ window.GBX_ROAD_TILES = {
                     showNotification(tr('No room to grow here', 'یہاں بڑھنے کی جگہ نہیں'), 'warning'); audio.play('invalid'); return false;
                 }
                 refreshAll();
+                gridDirty = true;
                 revealPlan(plan, 70);
                 state.cash -= actualCost;
                 updateUI();
@@ -12656,6 +12691,7 @@ window.GBX_ROAD_TILES = {
             }
             // returns true while the tile is still undecided (and draws its superposition)
             function pendingDraw(x, y, tx, ty, type) {
+                if (ghostMode) return false;
                 const k = K(tx, ty), at = reveal.get(k);
                 if (at === undefined) return false;
                 if (performance.now() < at) { drawSuperposition(ctx, x, y, tx, ty, isRoad(type)); return true; }
@@ -12718,6 +12754,7 @@ window.GBX_ROAD_TILES = {
                 // show the adapted neighbourhood
                 for (const d of diffs) putSnap(state.grid[d.y][d.x], d.after);
                 const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 220);
+                ghostMode = true;
                 try {
                     for (const d of diffs) {
                         const t = state.grid[d.y][d.x], iso = cartToIso(d.x, d.y);
@@ -12734,7 +12771,7 @@ window.GBX_ROAD_TILES = {
                         else if (t.building !== 'GBXPart' && (isNew || lookOnly)) drawBuildingSprite(iso.x, iso.y, d.x, d.y, t.building, t.tier || 0, t.rotation);
                         c.restore();
                     }
-                } finally { for (const d of diffs) putSnap(state.grid[d.y][d.x], d.before); }
+                } finally { ghostMode = false; for (const d of diffs) putSnap(state.grid[d.y][d.x], d.before); }
                 // plain-language summary next to the cursor
                 const nb = diffs.filter(d => d.before.building !== 'None' && d.before.building === d.after.building).length;
                 const path = diffs.filter(d => d.before.building === 'None' && d.after.building === 'DirtPath').length;
@@ -12861,6 +12898,7 @@ window.GBX_ROAD_TILES = {
                 const snapMudReq = BUILDINGS.MudHut ? BUILDINGS.MudHut.requires : undefined;
                 const snapKachaReq = BUILDINGS.KachaGhar ? BUILDINGS.KachaGhar.requires : undefined;
                 const snapAnim = opts.wfcAnim;
+                const snapShowcase = isLandingShowcase;
                 try {
                     const ids = Object.keys(ART.meta);
                     ok(ids.length >= 300, `art from manifest: ${ids.length} pictures`);
@@ -12986,6 +13024,8 @@ window.GBX_ROAD_TILES = {
                     if (snapNds && window.NDS && NDS._needs) { Object.assign(NDS._needs(), snapNds); try { NDS._computeMohalla(); } catch (e) {} }
                     if (snapCam && typeof camera !== 'undefined') { camera.x = snapCam.x; camera.y = snapCam.y; camera.zoom = snapCam.zoom; }
                     if (snapLanding !== null) { const el = document.getElementById('landing-page'); if (el) el.style.display = snapLanding; }
+                    isLandingShowcase = snapShowcase;
+                    ghost = null; mmCacheVer = -1;
                     reveal.clear(); fx.clear(); suppressFx = true; prevGrid = null; prevSize = 0; coverageDirty = true; gridVer++;
                     try { updateUI(); updateToolbar(); } catch (e) {}
                 }
@@ -13045,7 +13085,7 @@ window.GBX_ROAD_TILES = {
             // =================================================================
             // LIVING WORLD: chimney smoke, lanterns  (Python slice 12)
             // =================================================================
-            const SMOKE = new Set(['House', 'MudHut', 'KachaGhar', 'PakkaGhar', 'SmallApt', 'BigApt', 'Skyscraper', 'Factory']);
+            const SMOKE = new Set(['House', 'MudHut', 'KachaGhar', 'PakkaGhar', 'SmallApt', 'BigApt', 'Skyscraper', 'Factory', 'Bhatta', 'Tandoor']);
             const smoke = []; let smokeAcc = 0, lastWorldTs = 0;
             function drawWorld(c) {
                 const now = performance.now(), dt = Math.min(64, now - (lastWorldTs || now)); lastWorldTs = now;
@@ -13117,10 +13157,13 @@ window.GBX_ROAD_TILES = {
             // =================================================================
             const SNOW_SEASONS = new Set([9, 10]), DUST_SEASONS = new Set([2, 8]);
             const flakes = [];
+            let lastScreenTs = 0;
             function drawScreen(c) {
-                try { gfxScreen(c); } catch (e) { if (!drawScreen._warned) { drawScreen._warned = true; console.warn('gfx', e); } }
                 const sc = effectiveScale;
                 const now = performance.now();
+                const dtScale = Math.min(64, now - (lastScreenTs || now)) / 16.667;
+                lastScreenTs = now;
+                try { gfxScreen(c, dtScale); } catch (e) { if (!drawScreen._warned) { drawScreen._warned = true; console.warn('gfx', e); } }
                 if (opts.particles && (SNOW_SEASONS.has(state.seasonIndex) || DUST_SEASONS.has(state.seasonIndex))) {
                     const snow = SNOW_SEASONS.has(state.seasonIndex);
                     const want = snow ? 110 : 70;
@@ -13130,7 +13173,7 @@ window.GBX_ROAD_TILES = {
                         c.beginPath();
                         for (const f of flakes) {
                             if (f.k !== snow) f.k = snow;
-                            f.y += (0.6 + f.s) * sc; f.x += Math.sin(now / 900 + f.s * 9) * 0.4 * sc;
+                            f.y += (0.6 + f.s) * sc * dtScale; f.x += Math.sin(now / 900 + f.s * 9) * 0.4 * sc * dtScale;
                             if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
                             if (f.x > canvas.width) { f.x = -5; f.y = Math.random() * canvas.height; }
                             const r = (1.2 + f.s * 1.6) * sc;
@@ -13141,20 +13184,25 @@ window.GBX_ROAD_TILES = {
                     } else {
                         for (const f of flakes) {
                             if (f.k !== snow) f.k = snow;
-                            f.x += (2 + f.s * 2) * sc; f.y += Math.sin(now / 500 + f.s * 7) * 0.3 * sc;
+                            f.x += (2 + f.s * 2) * sc * dtScale; f.y += Math.sin(now / 500 + f.s * 7) * 0.3 * sc * dtScale;
                             if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
                             if (f.x > canvas.width) { f.x = -5; f.y = Math.random() * canvas.height; }
                             c.fillStyle = `rgba(210,180,130,${0.25 + f.s * 0.3})`;
                             c.beginPath(); c.arc(f.x, f.y, (0.8 + f.s) * sc, 0, Math.PI * 2); c.fill();
                         }
-                        c.fillStyle = 'rgba(210,180,130,0.07)'; c.fillRect(0, 0, canvas.width, canvas.height);
+                        c.save(); c.fillStyle = 'rgba(210,180,130,0.07)'; c.fillRect(0, 0, canvas.width, canvas.height); c.restore();
                     }
                 } else if (flakes.length) flakes.length = 0;
                 // FPS
                 fpsFrames++;
                 if (now - fpsT0 > 500) { fps = Math.round(fpsFrames * 1000 / (now - fpsT0)); fpsFrames = 0; fpsT0 = now; }
-                if (opts.fps) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(8 * sc, (window.innerHeight - 30) * sc, 70 * sc, 22 * sc);
-                    c.fillStyle = '#fff'; c.font = `${12 * sc}px monospace`; c.fillText(fps + ' FPS', 14 * sc, (window.innerHeight - 14) * sc); }
+                if (opts.fps) {
+                    const isPhone = document.documentElement.classList.contains('gbx-phone');
+                    const barBot = isPhone ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gbx-bot')) || 120) + 8 : 8;
+                    const fy = (window.innerHeight - barBot - 22) * sc;
+                    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(8 * sc, fy, 70 * sc, 22 * sc);
+                    c.fillStyle = '#fff'; c.font = `${12 * sc}px monospace`; c.fillText(fps + ' FPS', 14 * sc, fy + 16 * sc);
+                }
                 drawMinimap();
                 drawConfetti();
             }
@@ -13190,10 +13238,20 @@ window.GBX_ROAD_TILES = {
                     camera.y = window.innerHeight / 2 - (iso.y + TILE_H / 2) * camera.zoom;
                     clampCamera();
                 };
+                let mmDragging = false;
                 mmCanvas.addEventListener('mousedown', e => {
+                    if (e.button !== 0) return;
                     e.stopPropagation();
+                    mmDragging = true;
                     jumpToClient(e.clientX, e.clientY);
                 });
+                window.addEventListener('mousemove', e => {
+                    if (!mmDragging) return;
+                    if (!(e.buttons & 1)) { mmDragging = false; return; }
+                    jumpToClient(e.clientX, e.clientY);
+                });
+                window.addEventListener('mouseup', () => { mmDragging = false; });
+                window.addEventListener('blur', () => { mmDragging = false; });
                 mmCanvas.addEventListener('touchstart', e => {
                     e.preventDefault(); e.stopPropagation();
                     if (e.touches && e.touches[0]) jumpToClient(e.touches[0].clientX, e.touches[0].clientY);
@@ -13567,7 +13625,7 @@ window.GBX_ROAD_TILES = {
                 if (document.hidden) return;
                 const landing = document.getElementById('landing-page');
                 if (landing && landing.style.display !== 'none') { updateHint(); updateOnboarding({ types: new Set() }); return; }
-                const sig = `${gridVer}|${state.day}|${state.population}`;
+                const sig = `${gridVer}|${state.day}|${state.population}|${Math.floor(state.cash)}|${GRID_SIZE}`;
                 if (sig === lastAchSig && !checkSoon) { updateHint(); return; }
                 lastAchSig = sig;
                 checkSoon = false;
@@ -13600,6 +13658,7 @@ window.GBX_ROAD_TILES = {
             };
             const _origApply = applyParsedSave;
             applyParsedSave = function (parsed) {
+                isLandingShowcase = false;
                 const r = _origApply(parsed);
                 resetProg(false);
                 if (parsed && parsed.gbx) Object.assign(prog, parsed.gbx);
@@ -13608,7 +13667,7 @@ window.GBX_ROAD_TILES = {
                 return r;
             };
             const _origStart = startNewGame;
-            startNewGame = function () { const r = _origStart(); resetProg(true); suppressFx = true; prevGrid = null; gridVer++; return r; };
+            startNewGame = function () { isLandingShowcase = false; const r = _origStart(); resetProg(true); suppressFx = true; prevGrid = null; gridVer++; return r; };
             const _origAutoSave = autoSaveTick;
             autoSaveTick = function () { if (!opts.autosave) return; return _origAutoSave(); };
             if (typeof expandGridTo === 'function') {
@@ -13918,7 +13977,7 @@ window.GBX_ROAD_TILES = {
                 const total = Object.values(placed).reduce((a, c) => a + c, 0) - placed.path;
                 if (total || placed.path) {
                     entities.trees = entities.trees.filter(t2 => { const t = tileAt(Math.floor(t2.x), Math.floor(t2.y)); return !t || t.building === 'None'; });
-                    coverageDirty = true; updateUI();
+                    coverageDirty = true; gridDirty = true; updateUI();
                     const parts = [];
                     if (placed.home) parts.push(tr(`${placed.home} home${placed.home > 1 ? 's' : ''}`, `${placed.home} گھر`));
                     if (placed.farm) parts.push(tr(`${placed.farm} farm${placed.farm > 1 ? 's' : ''}`, `${placed.farm} کھیت`));
@@ -14005,14 +14064,26 @@ window.GBX_ROAD_TILES = {
                 if (state.currentTool) { zoneBrush = null; canvas.style.cursor = ''; renderZonePanel(); return; }
                 painting = true; zonePainted = 0; paintAt(e); swallow(e);
             }, true);
-            canvas.addEventListener('mousemove', e => { if (zoneBrush && painting) { paintAt(e); swallow(e); } }, true);
+            canvas.addEventListener('mousemove', e => {
+                if (!zoneBrush || !painting) return;
+                if (!(e.buttons & 1)) { painting = false; return; }
+                paintAt(e); swallow(e);
+            }, true);
+            window.addEventListener('blur', () => { painting = false; });
             window.addEventListener('mouseup', e => {
                 if (!painting) return;
                 painting = false;
                 if (zonePainted) audio.play('buildGeneric');
             }, true);
             canvas.addEventListener('click', e => { if (zoneBrush) swallow(e); }, true);
-            document.addEventListener('keydown', e => { if (e.key === 'Escape' && zoneBrush) setZoneBrush(null); });
+            document.addEventListener('keydown', e => {
+                if (e.key !== 'Escape') return;
+                const lp = document.getElementById('landing-page');
+                if (lp && lp.style.display !== 'none') return;
+                if (zoneBrush) { setZoneBrush(null); e.stopImmediatePropagation(); return; }
+                const zp = document.getElementById('gbx-zone-panel');
+                if (zp && zp.style.display !== 'none') { toggleZones(false); e.stopImmediatePropagation(); }
+            }, true);
             function setAutoGrow(v) { opts.autoGrow = !!v; saveOpts(); const cb = document.getElementById('gbx-opt-autogrow'); if (cb) cb.checked = opts.autoGrow; renderZonePanel(); }
 
             // =================================================================
@@ -14319,7 +14390,7 @@ window.GBX_ROAD_TILES = {
                 queueReveal(evolvedCells.map(([x, y]) => { const q = state.grid[y][x]; return q.building === 'GBXPart' && q.gbxOf ? q.gbxOf : [x, y]; }), 300);
                 const keys = Object.keys(done);
                 if (keys.length) {
-                    coverageDirty = true; updateUI(); audio.play('upgrade');
+                    coverageDirty = true; gridDirty = true; updateUI(); audio.play('upgrade');
                     showNotification(tr('✨ The village developed: ', '✨ گاؤں ترقی کر گیا: ') + keys.map(k => `${done[k]}× ${lbl(k)}`).join(', '), 'success');
                 }
             }
@@ -14492,8 +14563,6 @@ window.GBX_ROAD_TILES = {
   html.gbx-phone #gbx-hint { top: calc(var(--gbx-top, 90px) + 6px) !important; left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px); transform: none !important; max-width: 55vw; white-space: normal; font-size: 0.7rem !important; }
   html.gbx-phone #gbx-onboard { top: calc(var(--gbx-top, 90px) + 92px) !important; font-size: 0.85rem !important; max-width: calc(100vw - 20px) !important; }
   html.gbx-phone #gbx-buzurg { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: calc(env(safe-area-inset-right, 0px) + 8px); max-width: none !important; top: auto !important; bottom: calc(var(--gbx-bot, 120px) + 8px) !important; font-size: 0.8rem !important; }
-  html.gbx-phone #nds-pill { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; top: auto !important; bottom: calc(var(--gbx-bot, 120px) + 8px) !important; }
-  html.gbx-phone #nds-fab { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; top: auto !important; bottom: calc(var(--gbx-bot, 120px) + 48px) !important; }
   html.gbx-phone #gbx-zone-panel { top: calc(var(--gbx-top, 90px) + 6px) !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; max-height: calc(100vh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px); max-height: calc(100dvh - var(--gbx-top, 90px) - var(--gbx-bot, 120px) - 20px); overflow-y: auto; }
   html.gbx-phone #gbx-selftest { top: calc(var(--gbx-top, 90px) + 6px) !important; max-width: calc(100vw - 20px) !important; max-height: 70vh; max-height: 70dvh; overflow-y: auto; }
   html.gbx-phone #gbx-ach-modal { max-height: 75vh !important; max-height: 75dvh !important; }
@@ -14502,8 +14571,6 @@ window.GBX_ROAD_TILES = {
   html.gbx-phone body.urdu #gbx-minimap { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; }
   html.gbx-phone body.urdu #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: calc(env(safe-area-inset-right, 0px) + 92px) !important; }
   html.gbx-phone body.urdu #gbx-zone-panel { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: auto !important; }
-  html.gbx-phone body.urdu #nds-pill { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; top: auto !important; }
-  html.gbx-phone body.urdu #nds-fab { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; top: auto !important; }
   html.gbx-phone body.urdu #gbx-hint { right: auto !important; left: calc(env(safe-area-inset-left, 0px) + 8px) !important; }
 }
 @media (max-height: 500px) {
@@ -14516,10 +14583,6 @@ window.GBX_ROAD_TILES = {
   html.gbx-phone .tool-btn { height: 58px !important; }
   html.gbx-phone #gbx-minimap { width: 64px !important; height: 64px !important; }
   html.gbx-phone #gbx-onboard { top: calc(var(--gbx-top, 70px) + 80px) !important; }
-  html.gbx-phone #nds-pill { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; top: auto !important; bottom: calc(var(--gbx-bot, 52px) + 8px) !important; }
-  html.gbx-phone #nds-fab { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; top: auto !important; bottom: calc(var(--gbx-bot, 52px) + 46px) !important; }
-  html.gbx-phone body.urdu #nds-pill { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; top: auto !important; }
-  html.gbx-phone body.urdu #nds-fab { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; top: auto !important; }
   html.gbx-phone #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 80px) !important; }
   html.gbx-phone body.urdu #tile-tooltip { left: calc(env(safe-area-inset-left, 0px) + 8px) !important; right: calc(env(safe-area-inset-right, 0px) + 80px) !important; }
   html.gbx-phone #selection-panel { left: auto !important; right: calc(env(safe-area-inset-right, 0px) + 8px) !important; width: min(300px, 42vw); top: calc(var(--gbx-top, 70px) + 6px) !important; bottom: calc(var(--gbx-bot, 52px) + 6px) !important; max-height: none; }
@@ -14683,8 +14746,9 @@ body.gbx-touch canvas { touch-action: none; }`;
                     const p = pts(e);
                     if (mode === 'pinch' && p.length >= 2 && pinch) {
                         const [a, b] = p, d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+                        if (d < 8 || pinch.d < 8) { pinch = { d, mx, my }; return; }
                         const r = canvas.getBoundingClientRect();
-                        const old = camera.zoom, nz = Math.max(0.25, Math.min(4, old * d / (pinch.d || d)));
+                        const old = camera.zoom, nz = Math.max(0.25, Math.min(4, old * d / pinch.d));
                         const wx = (pinch.mx - r.left - camera.x) / old, wy = (pinch.my - r.top - camera.y) / old;
                         camera.zoom = nz;
                         camera.x = (mx - r.left) - wx * nz; camera.y = (my - r.top) - wy * nz;
@@ -14702,10 +14766,23 @@ body.gbx-touch canvas { touch-action: none; }`;
                 const end = e => {
                     e.preventDefault();
                     clearTimeout(lpTimer);
-                    if (mode === 'pinch') { if (e.touches.length === 0) { mode = null; endPinch(); } return; }
-                    if (e.touches.length) return;
+                    if (mode === 'pinch') {
+                        if (e.type === 'touchcancel' || e.touches.length === 0) { mode = null; endPinch(); }
+                        else if (e.touches.length === 1) { mode = 'pan'; last = { x: e.touches[0].clientX, y: e.touches[0].clientY }; endPinch(); }
+                        return;
+                    }
+                    if (e.type !== 'touchcancel' && e.touches.length) return;
                     const m = mode; mode = null;
-                    if (m === 'paint' || m === 'road') { fire(window, 'mouseup', last.x, last.y, 0); if (m === 'road') fire(canvas, 'click', last.x, last.y, 0); return; }
+                    if (m === 'paint' || m === 'road') {
+                        if (e.type === 'touchcancel') {
+                            if (m === 'road') { state.dragRoad = null; fire(window, 'mouseup', last.x, last.y, 0); }
+                            else { painting = false; zonePainted = 0; }
+                            return;
+                        }
+                        fire(window, 'mouseup', last.x, last.y, 0);
+                        if (m === 'road') fire(canvas, 'click', last.x, last.y, 0);
+                        return;
+                    }
                     if (m !== 'tap' || lpDone || e.type === 'touchcancel') return;
                     const c = tileAtScreen(start.x, start.y);
                     const tool = state.currentTool;
@@ -14754,7 +14831,11 @@ body.gbx-touch canvas { touch-action: none; }`;
                 if (TOUCH) {
                     let lastTouchAt = 0;
                     document.addEventListener('touchstart', () => { lastTouchAt = performance.now(); }, { capture: true, passive: true });
-                    window.addEventListener('mousemove', e => { if (e.isTrusted && performance.now() - lastTouchAt < 1500) e.stopImmediatePropagation(); }, true);
+                    window.addEventListener('mousemove', e => {
+                        if (!e.isTrusted) return;
+                        const elapsed = performance.now() - lastTouchAt;
+                        if (elapsed < 500 && !(elapsed >= 350 && (e.movementX || e.movementY))) e.stopImmediatePropagation();
+                    }, true);
                 }
             }
             // ---- saves: write when the phone hides the game, back up / restore to a file ----
@@ -14890,12 +14971,12 @@ body.gbx-touch canvas { touch-action: none; }`;
                     if (!list.length) return;
                     const s = document.createElement('script');
                     s.async = true;
-                    s.src = list[0];
+                    s.src = encodeURI(list[0]);
                     s.onload = () => { const h = window.GBX_ART_HD; if (h && h.src) { HD.src = h.src; HD.scale = h.scale || 2; HD.on = true; } };
                     s.onerror = () => trySrc(list.slice(1));
                     document.head.appendChild(s);
                 };
-                trySrc(['Gaon Banao v77 HD art.js', 'Gaon Banao v74 HD art.js']);
+                trySrc(['Gaon Banao v77 HD art.js']);
             }
             function hdImage(id) {
                 if (!HD.on || gfx() < 2 || camera.zoom * effectiveScale < 2.2) return null;
@@ -15297,7 +15378,7 @@ body.gbx-touch canvas { touch-action: none; }`;
                 Baithak: 16, Dhaba: 18, Tandoor: 14, Chowk: 24, Haveli: 36, Bhatta: 22, Mazar: 26, TubeWell: 16, Maktab: 20 };
             const FIRE_BUILDINGS = new Set(['Tandoor', 'Bhatta', 'Dhaba', 'Mazar', 'Baithak']);
             let flash = 0, nextFlash = 0;
-            function gfxScreen(c) {
+            function gfxScreen(c, dtScale = 1) {
                 const q = gfx(); if (!q) return;
                 const W = c.canvas.width, H = c.canvas.height, S = effectiveScale, z = camera.zoom, tm = state.time;
                 const dk = darkness(tm), wm = warmth(tm), mon = MONSOON.has(state.seasonIndex);
@@ -15424,7 +15505,7 @@ body.gbx-touch canvas { touch-action: none; }`;
                         c.strokeStyle = 'rgba(200,215,235,0.48)'; c.lineWidth = Math.max(0.85, S * 0.75); c.beginPath();
                         for (const d of rain) {
                             const sp = d.near ? 1.25 : 0.85;
-                            d.y += d.v * S * 0.5 * sp; d.x -= d.v * S * 0.12 * sp;
+                            d.y += d.v * S * 0.5 * sp * dtScale; d.x -= d.v * S * 0.12 * sp * dtScale;
                             if (d.y > H) { d.y = -20; d.x = Math.random() * (W + 100); }
                             if (!d.near) { c.moveTo(d.x, d.y); c.lineTo(d.x - d.l * S * 0.12, d.y + d.l * S * 0.5); }
                         }
@@ -15444,7 +15525,7 @@ body.gbx-touch canvas { touch-action: none; }`;
                         c.strokeStyle = 'rgba(225,240,255,0.45)'; c.lineWidth = Math.max(0.8, S * 0.65);
                         c.beginPath();
                         for (const sp of rainSplashes) {
-                            sp.p += 0.065;
+                            sp.p += 0.065 * dtScale;
                             if (sp.p >= 1) { sp.p = 0; sp.x = Math.random() * W; sp.y = H * (0.12 + Math.random() * 0.84); }
                             const rr = (1.5 + sp.p * 5.5) * S;
                             c.moveTo(sp.x + rr, sp.y);
@@ -15488,16 +15569,16 @@ body.gbx-touch canvas { touch-action: none; }`;
                     if (mon && q > 1) {
                         if (!nextFlash) nextFlash = now + 6000 + Math.random() * 14000;
                         if (now > nextFlash) { flash = 1; nextFlash = now + 7000 + Math.random() * 16000; }
-                        if (flash > 0.01) { c.fillStyle = `rgba(235,240,255,${(0.45 * flash).toFixed(3)})`; c.fillRect(0, 0, W, H); flash *= 0.82; }
+                        if (flash > 0.01) { c.fillStyle = `rgba(235,240,255,${(0.45 * flash).toFixed(3)})`; c.fillRect(0, 0, W, H); flash *= Math.pow(0.82, dtScale); }
                     }
-                    if (dk < 0.35 && !mon) drawBirds(c, W, H, S, q, wm);
+                    if (dk < 0.35 && !mon) drawBirds(c, W, H, S, q, wm, dtScale);
                     if (q >= 2 && (state.seasonIndex === 0 || state.seasonIndex === 1) && dk < 0.45 && !mon) drawBasantKites(c, W, H, S, now);
                 }
             }
             const rain = [];
             const rainSplashes = [];
             const flocks = [];
-            function drawBirds(c, W, H, S, q, wm) {
+            function drawBirds(c, W, H, S, q, wm, dtScale = 1) {
                 const now = performance.now();
                 const maxFlocks = q > 1 ? 3 : 1;
                 if (flocks.length < maxFlocks && Math.random() < (flocks.length === 0 ? 0.008 : 0.0025)) {
@@ -15517,8 +15598,8 @@ body.gbx-touch canvas { touch-action: none; }`;
                 c.lineCap = 'round';
                 for (let i = flocks.length - 1; i >= 0; i--) {
                     const f = flocks[i];
-                    f.x += f.v * S;
-                    f.y += f.vy + Math.sin(now / 1800 + f.t0) * 0.08 * S;
+                    f.x += f.v * S * dtScale;
+                    f.y += (f.vy + Math.sin(now / 1800 + f.t0) * 0.08 * S) * dtScale;
                     if ((f.v > 0 && f.x > W + 90 * S) || (f.v < 0 && f.x < -90 * S)) { flocks.splice(i, 1); continue; }
                     const dir = f.v >= 0 ? 1 : -1;
                     const bs = S * f.sc;
@@ -16089,7 +16170,8 @@ const NDS = (function () {
             if (hasServiceCoverage(h.x, h.y, 'appeal')) covMela += hp;
         }
 
-        const foodDays = state.food / Math.max(1, state.population * 0.5);
+        const safeFood = Number.isFinite(state.food) ? state.food : 0;
+        const foodDays = safeFood / Math.max(1, state.population * 0.5);
         const shopCap = Math.max(6, Math.ceil(totalPop / 30));
         const shopCover = Math.min(gc.catCounts.commercial, shopCap) / Math.max(1, totalPop / 30);
         const bhook = clamp(Math.min(1, foodDays / 2.2) * 0.75 + Math.min(1, shopCover) * 0.25, 0, 1);
@@ -16592,25 +16674,25 @@ const NDS = (function () {
     // =================================================================
     // HUD — mood pill + two panels
     // =================================================================
-    let pill = null, panel = null, panelKind = null;
+    let pill = null, panel = null, panelKind = null, panelInteracting = false, tickTimer = null;
 
     const CSS = `
-    #nds-pill{position:absolute;left:16px;bottom:210px;z-index:12;display:flex;align-items:center;gap:7px;
+    #nds-pill{position:fixed;left:16px;bottom:210px;z-index:12;display:flex;align-items:center;gap:7px;
       background:rgba(255,251,235,.95);border:2px solid rgba(5,150,105,.35);border-radius:999px;padding:6px 12px 6px 9px;
       box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;color:#1e293b}
     #nds-pill:hover{border-color:#059669;transform:translateY(-1px)}
     #nds-pill .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px}
     #nds-pill .lbl{font-size:9.5px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.3px;display:block}
-    #nds-fab{position:absolute;left:16px;bottom:252px;z-index:12;display:flex;gap:6px}
+    #nds-fab{position:fixed;left:16px;bottom:252px;z-index:12;display:flex;gap:6px}
     #nds-fab button{width:34px;height:34px;border-radius:9px;border:2px solid rgba(5,150,105,.3);background:rgba(255,251,235,.96);
       cursor:pointer;font-size:15px;box-shadow:0 3px 8px rgba(0,0,0,.15);padding:0;line-height:1}
     @media(pointer:coarse){#nds-fab button{width:40px;height:40px;font-size:17px}}
     #nds-fab button:hover{border-color:#059669}
     #nds-fab button.on{background:#059669;border-color:#047857;color:#fff}
-    #nds-panel{position:absolute;top:70px;right:14px;width:min(430px,calc(100vw - 28px));max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px);overflow:auto;
+    #nds-panel{position:fixed;top:70px;right:14px;width:min(430px,calc(100vw - 28px));max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px);overflow:auto;
       z-index:40;background:rgba(255,251,235,.985);border:2px solid rgba(5,150,105,.35);border-radius:14px;
       box-shadow:0 14px 40px rgba(0,0,0,.28);font-family:Inter,system-ui,sans-serif;color:#1e293b;display:none}
-    body.urdu #nds-panel{direction:rtl}
+    body.urdu #nds-panel{direction:rtl;left:14px;right:auto}
     #nds-panel .hd{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid rgba(5,150,105,.22);
       background:linear-gradient(180deg,#ecfdf5,#fefce8);position:sticky;top:0;z-index:2}
     #nds-panel .hd h3{margin:0;font-size:14px;font-weight:800;flex:1;letter-spacing:-.2px}
@@ -16627,12 +16709,12 @@ const NDS = (function () {
     .nds-need{background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 9px}
     .nds-need .top{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;margin-bottom:5px}
     .nds-need .top .ic{font-size:13px}
-    .nds-need .top .val{margin-left:auto;font-variant-numeric:tabular-nums;font-size:11px}
+    .nds-need .top .val{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-size:11px}
     .nds-need .track{height:7px;background:#eef2f7;border-radius:6px;overflow:hidden}
     .nds-need .fill{height:100%;border-radius:6px;transition:width .4s}
     .nds-need .why{font-size:10px;color:#94a3b8;margin-top:4px;line-height:1.35}
-    .nds-note{font-size:11px;color:#64748b;line-height:1.55;background:#f8fafc;border-left:3px solid #059669;
-      border-radius:0 8px 8px 0;padding:8px 10px;margin-top:12px}
+    .nds-note{font-size:11px;color:#64748b;line-height:1.55;background:#f8fafc;border-inline-start:3px solid #059669;
+      border-start-end-radius:8px;border-end-end-radius:8px;padding:8px 10px;margin-top:12px}
     .nds-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px dashed #e2e8f0}
     .nds-row:last-child{border:0}
     .nds-row b{font-variant-numeric:tabular-nums}
@@ -16663,32 +16745,55 @@ const NDS = (function () {
         ensureCSS();
         if (!pill) {
             pill = document.createElement('div'); pill.id = 'nds-pill';
+            pill.setAttribute('role', 'button');
+            pill.tabIndex = 0;
             pill.innerHTML = `<span class="dot"></span><span><span class="lbl">${tr('Mood', 'مزاج')}</span><span class="v">72%</span></span>`;
             pill.addEventListener('mousedown', e => e.stopPropagation());
+            pill.addEventListener('pointerdown', e => e.stopPropagation(), { passive: true });
+            pill.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
             pill.addEventListener('click', e => { e.stopPropagation(); openPanel('needs'); });
+            pill.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openPanel('needs');
+                }
+            });
             document.body.appendChild(pill);
 
             const fab = document.createElement('div'); fab.id = 'nds-fab';
             fab.innerHTML = `<button id="nds-b-needs" title="${tr('Needs and mood', 'ضروریات اور مزاج')}">💚</button>
                              <button id="nds-b-mohalla" title="${tr('Mohalla layout score', 'محلہ سکور')}">🏘️</button>`;
             fab.addEventListener('mousedown', e => e.stopPropagation());
-            fab.querySelector('#nds-b-needs').onclick = e => { e.stopPropagation(); openPanel('needs'); };
-            fab.querySelector('#nds-b-mohalla').onclick = e => { e.stopPropagation(); openPanel('mohalla'); };
+            fab.addEventListener('pointerdown', e => e.stopPropagation(), { passive: true });
+            fab.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+            const btnNeeds = fab.querySelector('#nds-b-needs');
+            const btnMohalla = fab.querySelector('#nds-b-mohalla');
+            if (btnNeeds) btnNeeds.onclick = e => { e.stopPropagation(); openPanel('needs'); };
+            if (btnMohalla) btnMohalla.onclick = e => { e.stopPropagation(); openPanel('mohalla'); };
             document.body.appendChild(fab);
         }
         updatePill();
+    }
+
+    function isOnLanding() {
+        const landing = document.getElementById('landing-page');
+        return !!(landing && getComputedStyle(landing).display !== 'none');
     }
 
     function updatePill() {
         if (!pill) return;
         const v = Math.round(nds.mood);
         const dot = pill.querySelector('.dot');
-        dot.style.background = moodColor(v);
-        dot.textContent = moodFace(v);
-        pill.querySelector('.v').textContent = v + '%';
-        pill.querySelector('.lbl').textContent = tr('Mood', 'مزاج');
-        const landing = document.getElementById('landing-page');
-        const onLanding = landing && landing.style.display !== 'none';
+        if (dot) {
+            dot.style.background = moodColor(v);
+            dot.textContent = moodFace(v);
+        }
+        const valEl = pill.querySelector('.v');
+        if (valEl) valEl.textContent = v + '%';
+        const lblEl = pill.querySelector('.lbl');
+        if (lblEl) lblEl.textContent = tr('Mood', 'مزاج');
+        const onLanding = isOnLanding();
         const show = state.day >= 1 && opts.moodPill && !onLanding;
         pill.style.display = show ? 'flex' : 'none';
         const fab = document.getElementById('nds-fab');
@@ -16705,7 +16810,15 @@ const NDS = (function () {
         try { const sp = document.getElementById('selection-panel'); if (sp) sp.style.display = 'none'; } catch (e) { }
         if (!panel) {
             panel = document.createElement('div'); panel.id = 'nds-panel';
+            const setInteracting = v => { panelInteracting = v; };
             panel.addEventListener('mousedown', e => e.stopPropagation());
+            panel.addEventListener('pointerdown', e => { e.stopPropagation(); setInteracting(true); }, { passive: true });
+            panel.addEventListener('touchstart', e => { e.stopPropagation(); setInteracting(true); }, { passive: true });
+            panel.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
+            panel.addEventListener('pointerup', () => setInteracting(false), { passive: true });
+            panel.addEventListener('touchend', () => setInteracting(false), { passive: true });
+            panel.addEventListener('touchcancel', () => setInteracting(false), { passive: true });
+            panel.addEventListener('pointerleave', () => setInteracting(false), { passive: true });
             panel.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
             document.body.appendChild(panel);
         }
@@ -16766,16 +16879,17 @@ const NDS = (function () {
           <div class="nds-note">${tr(
             'Each need drifts with the hour — meals at 8, 1 and 7, rest at night, prayers at dawn and dusk. Buildings inside a house\'s radius refill the need; the average of all six is the village Mood, and the Mood quietly pulls Happiness towards it.',
             'ہر ضرورت گھنٹے کے ساتھ بدلتی ہے — کھانا 8، 1 اور 7 بجے، آرام رات کو، نماز فجر و مغرب میں۔ گھر کے دائرے میں عمارتیں ضرورت پوری کرتی ہیں؛ چھ کی اوسط گاؤں کا مزاج ہے، اور مزاج خوشی کو اپنی طرف کھینچتا ہے۔')}</div>
-          <div class="nds-note" style="border-left-color:#f59e0b">${tr(
+          <div class="nds-note" style="border-inline-start-color:#f59e0b">${tr(
             'Suggested: ' + worst.hintEn, 'مشورہ: ' + worst.hintUr)}</div>
         </div>`;
-        panel.querySelector('#nds-x').onclick = closePanel;
+        const closeBtn = panel.querySelector('#nds-x');
+        if (closeBtn) closeBtn.onclick = closePanel;
     }
 
     function tripRows() {
         const rows = NEEDS.map(n => ({ n, c: nds.tripsToday[n.id] || 0 })).filter(r => r.c > 0)
             .sort((a, b) => b.c - a.c);
-        const work = (typeof entities !== 'undefined' ? entities.people.filter(p => p._ndsTrip && p._ndsTrip.need === 'kaam').length : 0);
+        const work = (typeof entities !== 'undefined' && entities && Array.isArray(entities.people) ? entities.people.filter(p => p._ndsTrip && p._ndsTrip.need === 'kaam').length : 0);
         const body = rows.length || work ? '' : `<div class="nds-row" style="color:#94a3b8">${tr('Nobody is out yet. The village wakes at 6.', 'ابھی کوئی باہر نہیں۔ گاؤں 6 بجے جاگتا ہے۔')}</div>`;
         return body + rows.map(r => `<div class="nds-row"><span>${r.n.icon} ${tr(r.n.en, r.n.ur)}</span><b>${r.c}</b></div>`).join('')
             + (work ? `<div class="nds-row"><span>🧰 ${tr('Work', 'کام')}</span><b>${work}</b></div>` : '');
@@ -16816,8 +16930,10 @@ const NDS = (function () {
             'Scores are recalculated every few hours and on each new day. Houses above 55 pay rent into the treasury; houses below 55 cost it. Click a house in the list to jump the camera to it.',
             'سکور ہر چند گھنٹوں اور نئے دن پر دوبارہ بنتا ہے۔ 55 سے اوپر گھر خزانے میں کرایہ دیتے ہیں، نیچے والے خرچ کرواتے ہیں۔ فہرست میں گھر پر کلک کریں تو کیمرا وہاں جائے گا۔')}</div>
         </div>`;
-        panel.querySelector('#nds-x').onclick = closePanel;
-        panel.querySelector('#nds-ov').onclick = () => { opts.overlay = !opts.overlay; saveOpts(); renderPanel(); updateFabOverlay(); };
+        const closeBtn = panel.querySelector('#nds-x');
+        if (closeBtn) closeBtn.onclick = closePanel;
+        const ovBtn = panel.querySelector('#nds-ov');
+        if (ovBtn) ovBtn.onclick = () => { opts.overlay = !opts.overlay; saveOpts(); renderPanel(); updateFabOverlay(); };
         panel.querySelectorAll('[data-go]').forEach(el => el.onclick = () => {
             const [gx, gy] = el.dataset.go.split(',').map(Number);
             const iso = cartToIso(gx, gy);
@@ -16851,7 +16967,7 @@ const NDS = (function () {
             for (const n of NEEDS) nds.needs[n.id] = clamp(nds.needs[n.id] + 6, 0, 100);
         }
         // villagers get a fresh set of errands
-        if (typeof entities !== 'undefined') for (const p of entities.people) { p._ndsTrip = null; }
+        if (typeof entities !== 'undefined' && entities && Array.isArray(entities.people)) for (const p of entities.people) { p._ndsTrip = null; }
         if (panelKind) renderPanel();
         updatePill();
     }
@@ -16895,19 +17011,23 @@ const NDS = (function () {
     }
     function importState(d) {
         resetState();
-        if (d && d.needs) {
-            for (const n of NEEDS) if (typeof d.needs[n.id] === 'number') nds.needs[n.id] = d.needs[n.id];
-            nds.mood = typeof d.mood === 'number' ? d.mood : moodOf();
-            nds.moodSeries = Array.isArray(d.moodSeries) ? d.moodSeries.slice(-14) : [];
+        if (d && d.needs && typeof d.needs === 'object') {
+            for (const n of NEEDS) {
+                if (Number.isFinite(d.needs[n.id])) nds.needs[n.id] = clamp(d.needs[n.id], 0, 100);
+            }
+            nds.mood = Number.isFinite(d.mood) ? clamp(d.mood, 0, 100) : moodOf();
+            nds.moodSeries = Array.isArray(d.moodSeries)
+                ? d.moodSeries.filter(Number.isFinite).map(v => clamp(v, 0, 100)).slice(-14)
+                : [];
             if (d.tripsToday && typeof d.tripsToday === 'object') {
-                for (const n of NEEDS) if (typeof d.tripsToday[n.id] === 'number') nds.tripsToday[n.id] = d.tripsToday[n.id];
+                for (const n of NEEDS) if (Number.isFinite(d.tripsToday[n.id])) nds.tripsToday[n.id] = Math.max(0, d.tripsToday[n.id]);
             }
             if (d.tripsTotal && typeof d.tripsTotal === 'object') {
-                for (const n of NEEDS) if (typeof d.tripsTotal[n.id] === 'number') nds.tripsTotal[n.id] = d.tripsTotal[n.id];
+                for (const n of NEEDS) if (Number.isFinite(d.tripsTotal[n.id])) nds.tripsTotal[n.id] = Math.max(0, d.tripsTotal[n.id]);
             }
             if (d.warned && typeof d.warned === 'object') nds.warned = Object.assign({}, d.warned);
-            if (typeof d.rent === 'number') nds.rent = d.rent;
-            if (typeof d.day === 'number') nds.day = d.day;
+            if (Number.isFinite(d.rent)) nds.rent = d.rent;
+            if (Number.isFinite(d.day)) nds.day = d.day;
         }
         gridCacheKey = '';
         computeMohalla();
@@ -16993,21 +17113,21 @@ const NDS = (function () {
         nds.mood = moodOf();
         nds.lastStepTime = state.time;
         lastPulseTime = state.time;
-        setInterval(() => {
+        if (tickTimer) return true;
+        tickTimer = setInterval(() => {
             if (document.hidden) return;
             try {
-                const landing = document.getElementById('landing-page');
-                const onLanding = landing && landing.style.display !== 'none';
-                if (!panel && !onLanding && opts.panels && opts.panels !== 'none') openPanel(opts.panels);
+                if (isOnLanding()) return;
+                if (!panel && opts.panels && opts.panels !== 'none') openPanel(opts.panels);
                 stepNeeds();
                 villagerPulse();
                 // mohalla drifts with building work: refresh on any build/upgrade/expand, and every 4 hours
-                if (!nds._mohT || state.time - nds._mohT >= 4 || state.time < nds._mohT || gridSignature() !== nds._bcount) {
+                if (nds._mohT == null || state.time - nds._mohT >= 4 || state.time < nds._mohT || gridSignature() !== nds._bcount) {
                     nds._mohT = state.time; computeMohalla();
                 }
                 // the open panel refreshes about every 3 seconds, not on every tick
                 const now = performance.now();
-                if (panelKind && !onLanding && (!nds._paintAt || now - nds._paintAt > 2600)) { nds._paintAt = now; renderPanel(); }
+                if (panelKind && !panelInteracting && (!nds._paintAt || now - nds._paintAt > 2600)) { nds._paintAt = now; renderPanel(); }
             } catch (e) { console.warn('NDS tick', e); }
         }, 900);
         return true;
@@ -17554,7 +17674,11 @@ const PK = (function () {
         if (imgs[id] !== undefined) return imgs[id];
         const s = ART.src[id];
         if (!s) { imgs[id] = null; return null; }
-        const im = new Image(); im.decoding = 'async'; im.src = s; imgs[id] = im;
+        const im = new Image();
+        im.decoding = 'async';
+        im.onerror = () => { imgs[id] = null; };
+        im.src = s;
+        imgs[id] = im;
         return im;
     }
     function variantCount(prefix) {
@@ -17681,7 +17805,10 @@ const PK = (function () {
 
     function upgradeTileTo(upgradeType) {
         if (!state.selectedTile) return;
-        const tile = state.grid[state.selectedTile.y][state.selectedTile.x];
+        const sx = state.selectedTile.x, sy = state.selectedTile.y;
+        const row = state.grid[sy];
+        if (!row) return;
+        const tile = row[sx];
         if (!tile || tile.building === 'None') return;
         const building = BUILDINGS[tile.building];
         const upgrade = BUILDINGS[upgradeType];
@@ -17692,20 +17819,20 @@ const PK = (function () {
         }
         if (upgrade.requires) {
             const missing = [];
-            if (upgrade.requires.water && !hasServiceCoverage(tile.x, tile.y, 'water')) missing.push(tr('💧Water', 'پانی'));
-            if (upgrade.requires.power && !hasServiceCoverage(tile.x, tile.y, 'power')) missing.push(tr('⚡Power', 'بجلی'));
-            if (upgrade.requires.waste && !hasServiceCoverage(tile.x, tile.y, 'waste')) missing.push(tr('♻️Waste', 'فضلہ'));
-            if (upgrade.requires.religion && !hasServiceCoverage(tile.x, tile.y, 'religion')) missing.push(tr('🕌Religion', 'مذہب'));
-            if (upgrade.requires.education && !hasServiceCoverage(tile.x, tile.y, 'education')) missing.push(tr('🏫Education', 'تعلیم'));
-            if (upgrade.requires.health && !hasServiceCoverage(tile.x, tile.y, 'health')) missing.push(tr('🏥Health', 'صحت'));
-            if (upgrade.requires.security && !hasServiceCoverage(tile.x, tile.y, 'security')) missing.push(tr('🚔Security', 'سیکیورٹی'));
-            if (upgrade.requires.appeal && appealAt(tile.x, tile.y, true) < upgrade.requires.appeal) missing.push(`${tr('✨Appeal', 'اپیل')}≥${upgrade.requires.appeal}`);
+            if (upgrade.requires.water && !hasServiceCoverage(sx, sy, 'water')) missing.push(tr('💧Water', 'پانی'));
+            if (upgrade.requires.power && !hasServiceCoverage(sx, sy, 'power')) missing.push(tr('⚡Power', 'بجلی'));
+            if (upgrade.requires.waste && !hasServiceCoverage(sx, sy, 'waste')) missing.push(tr('♻️Waste', 'فضلہ'));
+            if (upgrade.requires.religion && !hasServiceCoverage(sx, sy, 'religion')) missing.push(tr('🕌Religion', 'مذہب'));
+            if (upgrade.requires.education && !hasServiceCoverage(sx, sy, 'education')) missing.push(tr('🏫Education', 'تعلیم'));
+            if (upgrade.requires.health && !hasServiceCoverage(sx, sy, 'health')) missing.push(tr('🏥Health', 'صحت'));
+            if (upgrade.requires.security && !hasServiceCoverage(sx, sy, 'security')) missing.push(tr('🚔Security', 'سیکیورٹی'));
+            if (upgrade.requires.appeal && appealAt(sx, sy, true) < upgrade.requires.appeal) missing.push(`${tr('✨Appeal', 'اپیل')}≥${upgrade.requires.appeal}`);
             if (missing.length > 0) {
                 showNotification(`${tr('Requires', 'درکار')}: ${missing.join(', ')}`, 'warning');
                 return;
             }
         }
-        if (window.GBX && GBX.isBig && GBX.isBig(upgradeType) && !tile.gbxBig && GBX.bigRoomFor && !GBX.bigRoomFor(tile.x, tile.y)) {
+        if (window.GBX && GBX.isBig && GBX.isBig(upgradeType) && !tile.gbxBig && GBX.bigRoomFor && !GBX.bigRoomFor(sx, sy)) {
             showNotification(tr('Needs a clear 2×2 area to upgrade', 'اپ گریڈ کے لیے 2×2 خالی جگہ درکار ہے'), 'warning');
             if (typeof audio !== 'undefined') audio.play('invalid');
             return;
@@ -17713,7 +17840,7 @@ const PK = (function () {
         const cost = Math.max(0, Math.floor(upgrade.cost - building.cost * 0.5));
         if (state.cash < cost) {
             showNotification(tr(`Need $${cost} to upgrade`, `رقم ناکافی ($${cost} چاہیے)`), 'warning');
-            audio.play('invalid');
+            if (typeof audio !== 'undefined') audio.play('invalid');
             return;
         }
         tile.building = upgradeType;
@@ -17728,7 +17855,7 @@ const PK = (function () {
         updateUI();
         updateSelectionPanel();
         showNotification(tr('Upgraded!', 'اپ گریڈ ہو گیا'), 'success');
-        audio.play('upgrade');
+        if (typeof audio !== 'undefined') audio.play('upgrade');
     }
 
     // Render alternate upgrade buttons (e.g. PakkaGhar -> Haveli) when a building has >1 upgrade branch
@@ -17770,7 +17897,7 @@ const PK = (function () {
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'btn btn-primary';
-                    btn.style.cssText = 'width:100%;margin-top:6px;';
+                    btn.style.cssText = 'width:100%;margin-top:6px;min-height:40px;white-space:normal;line-height:1.25;overflow-wrap:anywhere;';
                     btn.textContent = label;
                     const disabled = !afford || !isAvail || missing.length > 0;
                     btn.disabled = disabled;
@@ -18652,6 +18779,10 @@ const GBTheme = (function () {
             max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
         }
         #landing-page { z-index: 150 !important; }
+        #top-bar, #toolbar, #selection-panel, #advisor-modal, #progression-modal, #tax-modal, #event-modal, #win-modal, #gameover-modal, .modal-card, #landing-page {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
         #selection-panel h3,
         #advisor-modal h3, #progression-modal h3, #tax-modal h3, #event-modal h3, #win-modal h3, #gameover-modal h3,
         .modal-card h3 {
@@ -18891,8 +19022,11 @@ const GBTheme = (function () {
         body.gb-on-landing #gbx-onboard,
         body.gb-on-landing #gb-mob-bar,
         body.gb-on-landing #gb-mob-drawer,
+        body.gb-on-landing #gb-mob-drawer-backdrop,
         body.gb-on-landing #gb-touch-tip,
         body.gb-on-landing #tile-tooltip,
+        body.gb-on-landing #gbx-touchbar,
+        body.gb-on-landing #gbx-toast,
         body.gb-on-landing #gb-style-menu {
             visibility: hidden !important;
             pointer-events: none !important;
@@ -18981,7 +19115,7 @@ const GBTheme = (function () {
         }
         body.urdu .landing-title {
             font-size: clamp(1.7rem, min(7.8vw, 5vh), 2.65rem) !important;
-            line-height: 1.35 !important;
+            line-height: 1.48 !important;
         }
         .landing-urdu-crest {
             font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Geeza Pro', 'Al Nile', 'Urdu Typesetting', 'Noto Naskh Arabic', serif;
@@ -19261,6 +19395,7 @@ const GBTheme = (function () {
             #gb-quick-tools { gap: 4px; padding: 5px 6px; }
             .gb-qt-btn { width: 46px; height: 52px; }
             #toolbar { max-width: min(740px, calc(100vw - 440px)) !important; left: calc(50% - 44px) !important; }
+            body.urdu #toolbar { left: calc(50% + 44px) !important; }
         }
         @media (max-width: 960px) {
             #gb-quick-tools {
@@ -19799,14 +19934,14 @@ const GBTheme = (function () {
             if (lt.textContent.includes('Gaon Banao')) lt.textContent = 'Gaon Banao';
 
             const emb = document.createElement('div');
-            emb.innerHTML = `<svg class="landing-emblem" viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg">` +
-                `<path d="M12 56 L12 30 Q40 4 68 30 L68 56 Z" fill="#1b6340" stroke="#c99c42" stroke-width="2.2"/>` +
-                `<path d="M24 56 L24 36 Q40 16 56 36 L56 56 Z" fill="#f7efe0"/>` +
-                `<path d="M31 44 Q40 28 49 44 Z" fill="#1b6340"/>` +
-                `<rect x="33" y="44" width="14" height="12" fill="#9a4530"/>` +
-                `<rect x="39" y="25" width="2" height="6" fill="#d6a74a"/>` +
-                `<circle cx="40" cy="24" r="2.2" fill="#edd085"/>` +
-                `<rect x="8" y="55" width="64" height="4" rx="2" fill="#4a2d1b"/>` +
+            emb.innerHTML = `<svg class="landing-emblem" viewBox="0 0 88 70" xmlns="http://www.w3.org/2000/svg">` +
+                `<path d="M12 62 L12 34 Q44 4 76 34 L76 62 Z" fill="#173854" stroke="#d9a843" stroke-width="2.4"/>` +
+                `<path d="M24 62 L24 40 Q44 18 64 40 L64 62 Z" fill="#fbf2de"/>` +
+                `<path d="M32 48 Q44 28 56 48 Z" fill="#1e7b74"/>` +
+                `<rect x="35" y="48" width="18" height="14" fill="#a6432e"/>` +
+                `<rect x="43" y="22" width="2" height="8" fill="#d9a843"/>` +
+                `<circle cx="44" cy="20" r="2.6" fill="#f5d57a"/>` +
+                `<rect x="6" y="61" width="76" height="4.5" rx="2" fill="#3c2214"/>` +
                 `</svg>`;
             lt.parentNode.insertBefore(emb.firstChild, lt);
 
@@ -20098,6 +20233,9 @@ const GBTheme = (function () {
     let _syncInGameSettingsFn = () => {};
     let _openMobDrawerFn = () => {};
     let _closeMobDrawerFn = () => {};
+    let _disarmTouchTipFn = () => {};
+    let _settingsPrevFocus = null;
+    let _mobDrawerPrevFocus = null;
 
     function refreshLanguageUI() {
         const isUr = typeof state !== 'undefined' && state.language === 'ur';
@@ -20341,6 +20479,14 @@ const GBTheme = (function () {
         if (typeof showLandingPage === 'function') {
             const prevShowLanding = showLandingPage;
             showLandingPage = function () {
+                _closeAllModalsFn(null);
+                _disarmTouchTipFn();
+                const styleMenu = document.getElementById('gb-style-menu');
+                if (styleMenu) styleMenu.classList.remove('open');
+                const mobDr = document.getElementById('gb-mob-drawer');
+                if (mobDr) mobDr.classList.remove('open');
+                const mobBd = document.getElementById('gb-mob-drawer-backdrop');
+                if (mobBd) mobBd.classList.remove('open');
                 const tip = document.getElementById('tile-tooltip');
                 if (tip) { tip.style.display = 'none'; tip.setAttribute('aria-hidden', 'true'); }
                 const r = prevShowLanding.apply(this, arguments);
@@ -20447,9 +20593,15 @@ const GBTheme = (function () {
         };
         const closeSettingsModal = () => {
             const sm = document.getElementById('gb-settings-modal');
+            const wasOpen = !!(sm && sm.classList.contains('open'));
             if (sm) sm.classList.remove('open');
+            if (wasOpen && _settingsPrevFocus && _settingsPrevFocus.isConnected && typeof _settingsPrevFocus.focus === 'function') {
+                try { _settingsPrevFocus.focus(); } catch (e) { }
+            }
+            if (wasOpen) _settingsPrevFocus = null;
         };
         const closeAllModals = (exceptId) => {
+            _disarmTouchTipFn();
             closeSidePanels(exceptId);
             for (const id of ['tax-modal', 'progression-modal', 'advisor-modal', 'gbx-ach-modal']) {
                 if (id === exceptId) continue;
@@ -20753,13 +20905,21 @@ const GBTheme = (function () {
         // Refresh open Save/Load modal when deleting a slot so deleted entries disappear immediately
         if (typeof deleteSaveSlot === 'function') {
             const _prevDelSlot = deleteSaveSlot;
+            let _delSlotRefreshing = false;
             deleteSaveSlot = function (slot) {
                 const modal = document.getElementById('slot-modal');
                 const wasSave = modal && /Save Game|محفوظ/.test(modal.textContent || '');
+                const prevHtml = modal ? modal.innerHTML : null;
                 const r = _prevDelSlot.apply(this, arguments);
-                if (modal && document.getElementById('slot-modal')) {
-                    if (wasSave && typeof showSaveModal === 'function') showSaveModal();
-                    else if (typeof showLoadModal === 'function') showLoadModal();
+                const curModal = document.getElementById('slot-modal');
+                if (!_delSlotRefreshing && curModal && curModal === modal && curModal.innerHTML === prevHtml) {
+                    _delSlotRefreshing = true;
+                    try {
+                        if (wasSave && typeof showSaveModal === 'function') showSaveModal();
+                        else if (typeof showLoadModal === 'function') showLoadModal();
+                    } finally {
+                        _delSlotRefreshing = false;
+                    }
                 }
                 return r;
             };
@@ -21198,10 +21358,16 @@ const GBTheme = (function () {
             if (igRad) igRad.checked = (window.GBRadiance && typeof GBRadiance.isEnabled === 'function') ? GBRadiance.isEnabled() : true;
         };
         const openSettingsModal = () => {
+            const prevActive = document.activeElement;
             closeAllModals('gb-settings-modal');
             const modal = ensureInGameSettingsModal();
+            if (!modal.classList.contains('open')) _settingsPrevFocus = prevActive;
             syncInGameSettings();
             modal.classList.add('open');
+            const focusTarget = modal.querySelector('#gb-ig-close, button, select, input, [tabindex]:not([tabindex="-1"])');
+            if (focusTarget && typeof focusTarget.focus === 'function') {
+                try { focusTarget.focus(); } catch (e) { }
+            }
         };
         const toggleSettingsModal = () => {
             const modal = document.getElementById('gb-settings-modal');
@@ -21228,7 +21394,8 @@ const GBTheme = (function () {
             if (!sb || typeof state === 'undefined') return;
             const sp = state.speed || 0;
             const labelMap = { 0: '⏸', 1: '1×', 2: '2×', 4: '4×' };
-            sb.textContent = (labelMap[sp] || (sp + '×')) + ' ▸';
+            const arrow = state.language === 'ur' ? '◂' : '▸';
+            sb.textContent = (labelMap[sp] || (sp + '×')) + ' ' + arrow;
             const enName = sp === 0 ? 'Paused (Tap for 1×)' : `Speed ${sp}× (Tap to change)`;
             const urName = sp === 0 ? 'رکا ہوا (1× کے لیے چھوئیں)' : `رفتار ${sp}× (بدلنے کے لیے چھوئیں)`;
             sb.dataset.tipEn = enName;
@@ -21281,8 +21448,13 @@ const GBTheme = (function () {
             activeMobDrawer = null;
             const bd = document.getElementById('gb-mob-drawer-backdrop');
             const dr = document.getElementById('gb-mob-drawer');
+            const wasOpen = !!(dr && dr.classList.contains('open'));
             if (bd) bd.classList.remove('open');
             if (dr) dr.classList.remove('open');
+            if (wasOpen && _mobDrawerPrevFocus && _mobDrawerPrevFocus.isConnected && typeof _mobDrawerPrevFocus.focus === 'function') {
+                try { _mobDrawerPrevFocus.focus(); } catch (e) { }
+            }
+            if (wasOpen) _mobDrawerPrevFocus = null;
         };
 
         const renderMobileDrawer = (kind) => {
@@ -21352,6 +21524,10 @@ const GBTheme = (function () {
             });
             bd.classList.add('open');
             dr.classList.add('open');
+            const closeBtn = dr.querySelector('.gb-md-close, button, [tabindex]:not([tabindex="-1"])');
+            if (closeBtn && typeof closeBtn.focus === 'function') {
+                try { closeBtn.focus(); } catch (e) { }
+            }
         };
 
         const openMobileDrawer = (kind) => {
@@ -21361,7 +21537,10 @@ const GBTheme = (function () {
                 closeMobileDrawer();
                 return;
             }
+            const prevActive = document.activeElement;
+            _disarmTouchTipFn();
             closeAllModals('gb-mob-drawer');
+            if (!dr || !dr.classList.contains('open')) _mobDrawerPrevFocus = prevActive;
             activeMobDrawer = k;
             renderMobileDrawer(k);
         };
@@ -21405,7 +21584,10 @@ const GBTheme = (function () {
         let armedTimer = 0;
         let lastTouchTs = 0;
         const markTouchInput = () => { lastTouchTs = Date.now(); };
-        document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') markTouchInput(); }, { capture: true, passive: true });
+        document.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch') markTouchInput();
+            else if (e.pointerType === 'mouse' || e.pointerType === 'pen') lastTouchTs = 0;
+        }, { capture: true, passive: true });
         document.addEventListener('touchstart', markTouchInput, { capture: true, passive: true });
 
         const ensureTouchTip = () => {
@@ -21426,6 +21608,7 @@ const GBTheme = (function () {
             const tip = document.getElementById('gb-touch-tip');
             if (tip) tip.classList.remove('show');
         };
+        _disarmTouchTipFn = disarmTouchTip;
         const getButtonTipLabel = (btn) => {
             const isUr = typeof state !== 'undefined' && state.language === 'ur';
             let txt = isUr ? (btn.dataset.tipUr || btn.dataset.tipEn || '') : (btn.dataset.tipEn || '');
@@ -21486,6 +21669,7 @@ const GBTheme = (function () {
             if (e.key === 'Escape' && armedBtn) disarmTouchTip();
         }, true);
         window.addEventListener('resize', disarmTouchTip);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) _disarmTouchTipFn(); });
 
         const tbHoverEl = document.getElementById('toolbar');
         const handleBtn = document.getElementById('build-handle-btn');
@@ -21530,6 +21714,13 @@ const GBTheme = (function () {
             }, true);
             // Capture-phase touchend toggle so mobile touch ALWAYS opens/closes Build Menu in Click mode
             handleBtn.addEventListener('touchend', (e) => {
+                const t = e.changedTouches && e.changedTouches[0];
+                if (t) {
+                    const rect = handleBtn.getBoundingClientRect();
+                    if (t.clientX < rect.left || t.clientX > rect.right || t.clientY < rect.top || t.clientY > rect.bottom) {
+                        return;
+                    }
+                }
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 e.stopPropagation();
@@ -21728,6 +21919,8 @@ const GBStyle = (function () {
     let synthCountThisFrame = 0;
     let synthMsThisFrame = 0;
     let synthResetQueued = false;
+    let frameId = 1;
+    let lastApplyTime = 0;
 
     const PAT = {};
     const PAT_CV = {};
@@ -22026,7 +22219,7 @@ const GBStyle = (function () {
                 const bh = Math.max(4, Math.round(H * scale));
                 const b1 = ensureScratch2D(1, bw, bh);
                 b1.g.globalAlpha = 1;
-                b1.g.clearRect(0, 0, bw, bh);
+                b1.g.clearRect(0, 0, b1.cv.width, b1.cv.height);
                 b1.g.imageSmoothingEnabled = true;
                 b1.g.drawImage(fg.cv, 0, 0, W, H, 0, 0, bw, bh);
 
@@ -22039,7 +22232,7 @@ const GBStyle = (function () {
                     const bh2 = Math.max(3, Math.round(H * 0.14));
                     const b2 = ensureScratch2D(2, bw2, bh2);
                     b2.g.globalAlpha = 1;
-                    b2.g.clearRect(0, 0, bw2, bh2);
+                    b2.g.clearRect(0, 0, b2.cv.width, b2.cv.height);
                     b2.g.imageSmoothingEnabled = true;
                     b2.g.drawImage(b1.cv, 0, 0, bw, bh, 0, 0, bw2, bh2);
                     g.globalAlpha = 0.24;
@@ -22065,16 +22258,26 @@ const GBStyle = (function () {
         if (!cache) return null;
         const key = id;
         let entry = cache.get(key);
+        const curSrcW = img.naturalWidth || img.width || 0;
         if (entry !== undefined) {
-            // True LRU: touch-on-hit moves entry to most-recently-used tail
-            cache.delete(key);
-            cache.set(key, entry);
-            return entry;
+            // Invalidate if source image object upgraded (e.g. procedural -> HD art)
+            if (entry.src !== img || (img.naturalWidth && entry.srcW !== img.naturalWidth)) {
+                releaseEntry(entry);
+                cache.delete(key);
+                entry = undefined;
+            } else {
+                entry.lastFrame = frameId;
+                // True LRU: touch-on-hit moves entry to most-recently-used tail
+                cache.delete(key);
+                cache.set(key, entry);
+                return entry;
+            }
         }
 
         // Time-slice sprite synthesis budget so style switches never freeze the main thread
         if (synthCountThisFrame >= MAX_SYNTH_PER_FRAME || synthMsThisFrame >= MAX_SYNTH_MS_PER_FRAME) return null;
-        if (!synthResetQueued) {
+        // Single consistent reset site in apply(); only queue RAF fallback when apply() isn't running
+        if (!synthResetQueued && (Date.now() - lastApplyTime) > 120) {
             synthResetQueued = true;
             const resetBudget = () => { synthCountThisFrame = 0; synthMsThisFrame = 0; synthResetQueued = false; };
             if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resetBudget);
@@ -22082,16 +22285,25 @@ const GBStyle = (function () {
         }
 
         while (cache.size >= MAX_CACHE_PER_STYLE) {
-            const firstKey = cache.keys().next().value;
-            if (firstKey === undefined) break;
-            releaseEntry(cache.get(firstKey));
-            cache.delete(firstKey);
+            let evictKey = null;
+            for (const [k, v] of cache) {
+                if (!v || v.lastFrame !== frameId) { evictKey = k; break; }
+            }
+            // All cached sprites were drawn this frame — skip synthesis instead of thrashing/flickering
+            if (evictKey === null) return null;
+            releaseEntry(cache.get(evictKey));
+            cache.delete(evictKey);
         }
         const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
         synthCountThisFrame++;
         entry = synthesizeSprite(img, id, current);
         if (t0) synthMsThisFrame += (performance.now() - t0);
-        if (entry) cache.set(key, entry);
+        if (entry) {
+            entry.src = img;
+            entry.srcW = curSrcW;
+            entry.lastFrame = frameId;
+            cache.set(key, entry);
+        }
         return entry;
     }
 
@@ -22493,6 +22705,8 @@ const GBStyle = (function () {
     function apply(c) {
         synthCountThisFrame = 0;
         synthMsThisFrame = 0;
+        frameId++;
+        lastApplyTime = Date.now();
         if (current === 'classic' || !c || !c.canvas) return;
         const W = c.canvas.width, H = c.canvas.height;
         if (!W || !H) return;
@@ -22504,49 +22718,57 @@ const GBStyle = (function () {
 
         if (current === 'mughal_royal') {
             const pat = wasliPattern(c);
-            const locked = lockPatternToWorld(pat, S);
-            c.globalCompositeOperation = 'destination-over';
-            c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
-            c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = 0.28; fillWorldPattern(c, pat, W, H, S, locked);
+            if (pat) {
+                const locked = lockPatternToWorld(pat, S);
+                c.globalCompositeOperation = 'destination-over';
+                c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
+                c.globalCompositeOperation = 'multiply';
+                c.globalAlpha = 0.28; fillWorldPattern(c, pat, W, H, S, locked);
+            }
             c.globalCompositeOperation = 'source-over';
             c.globalAlpha = 1;
             drawMughalRoyalFrame(c, W, H, S);
         } else if (current === 'mughal_pahari') {
             const pat = vellumPattern(c);
-            const locked = lockPatternToWorld(pat, S);
-            c.globalCompositeOperation = 'destination-over';
-            c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
-            c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = 0.30; fillWorldPattern(c, pat, W, H, S, locked);
+            if (pat) {
+                const locked = lockPatternToWorld(pat, S);
+                c.globalCompositeOperation = 'destination-over';
+                c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
+                c.globalCompositeOperation = 'multiply';
+                c.globalAlpha = 0.30; fillWorldPattern(c, pat, W, H, S, locked);
+            }
             c.globalAlpha = 1;
             drawWatercolorPageFrame(c, W, H, S, '142,102,58', 0.26, 64);
             c.globalCompositeOperation = 'source-over';
             drawPahariFrame(c, W, H, S);
         } else if (current === 'watercolor_ink') {
             const pat = coldPressPattern(c);
-            const locked = lockPatternToWorld(pat, S);
-            c.globalCompositeOperation = 'destination-over';
-            c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
-            c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = lowFill ? 0.36 : 0.32; fillWorldPattern(c, pat, W, H, S, locked);
-            if (!lowFill) {
-                c.globalCompositeOperation = 'overlay';
-                c.globalAlpha = 0.14; fillWorldPattern(c, pat, W, H, S, locked);
+            if (pat) {
+                const locked = lockPatternToWorld(pat, S);
+                c.globalCompositeOperation = 'destination-over';
+                c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
+                c.globalCompositeOperation = 'multiply';
+                c.globalAlpha = lowFill ? 0.36 : 0.32; fillWorldPattern(c, pat, W, H, S, locked);
+                if (!lowFill) {
+                    c.globalCompositeOperation = 'overlay';
+                    c.globalAlpha = 0.14; fillWorldPattern(c, pat, W, H, S, locked);
+                }
             }
             c.globalCompositeOperation = 'source-over';
             c.globalAlpha = 1;
             drawWatercolorPageFrame(c, W, H, S, '248,242,230', 0.78, 58);
         } else if (current === 'watercolor_wet') {
             const pat = roughRagPattern(c);
-            const locked = lockPatternToWorld(pat, S);
-            c.globalCompositeOperation = 'destination-over';
-            c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
-            c.globalCompositeOperation = 'multiply';
-            c.globalAlpha = lowFill ? 0.44 : 0.40; fillWorldPattern(c, pat, W, H, S, locked);
-            if (!lowFill) {
-                c.globalCompositeOperation = 'overlay';
-                c.globalAlpha = 0.18; fillWorldPattern(c, pat, W, H, S, locked);
+            if (pat) {
+                const locked = lockPatternToWorld(pat, S);
+                c.globalCompositeOperation = 'destination-over';
+                c.globalAlpha = 1; fillWorldPattern(c, pat, W, H, S, locked);
+                c.globalCompositeOperation = 'multiply';
+                c.globalAlpha = lowFill ? 0.44 : 0.40; fillWorldPattern(c, pat, W, H, S, locked);
+                if (!lowFill) {
+                    c.globalCompositeOperation = 'overlay';
+                    c.globalAlpha = 0.18; fillWorldPattern(c, pat, W, H, S, locked);
+                }
             }
             c.globalCompositeOperation = 'multiply';
             c.globalAlpha = 1;
@@ -22645,10 +22867,10 @@ const GBStyle = (function () {
         }
         #gb-style-menu::-webkit-scrollbar { display: none; }
         body.urdu #gb-style-menu {
-            left: auto;
-            right: max(14px, env(safe-area-inset-right, 0px));
-            max-height: calc(100vh - var(--gbx-top, 62px) - 308px - env(safe-area-inset-bottom, 0px));
-            max-height: calc(100dvh - var(--gbx-top, 62px) - 308px - env(safe-area-inset-bottom, 0px));
+            left: max(14px, env(safe-area-inset-left, 0px));
+            right: auto;
+            max-height: calc(100vh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
+            max-height: calc(100dvh - var(--gbx-top, 62px) - var(--gbx-bot, 90px) - 20px - env(safe-area-inset-bottom, 0px));
         }
         html.gbx-phone body.urdu #gb-style-menu {
             left: max(14px, env(safe-area-inset-left, 0px));
@@ -22800,6 +23022,11 @@ const GBStyle = (function () {
             GBTheme.closeAllModals('gb-style-menu');
         }
         menu.classList.toggle('open', open);
+        const exp = open ? 'true' : 'false';
+        const btn = document.getElementById('gb-style-btn');
+        if (btn) btn.setAttribute('aria-expanded', exp);
+        const mobBtn = document.getElementById('gb-mob-style');
+        if (mobBtn) mobBtn.setAttribute('aria-expanded', exp);
     }
 
     function mountControls() {
@@ -22811,6 +23038,7 @@ const GBStyle = (function () {
             btn.className = 'btn btn-secondary';
             btn.textContent = '🎨';
             btn.setAttribute('aria-label', 'Art Style');
+            btn.setAttribute('aria-expanded', 'false');
             btn.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
             leftBar.appendChild(btn);
         }
@@ -22818,6 +23046,8 @@ const GBStyle = (function () {
         if (!document.getElementById('gb-style-menu')) {
             const menu = document.createElement('div');
             menu.id = 'gb-style-menu';
+            menu.setAttribute('role', 'menu');
+            menu.setAttribute('aria-label', 'Art Style');
             menu.innerHTML =
                 `<div class="gb-sm-hdr">` +
                 `<span>🎨 Art Style · تصویری انداز</span>` +
@@ -22871,10 +23101,23 @@ const GBStyle = (function () {
         if (visibilityWatcherAttached || typeof document === 'undefined') return;
         visibilityWatcherAttached = true;
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden && isCoarseOrLowMem) {
+            if (document.hidden) {
                 releaseScratchCanvases();
                 releaseInactivePatterns(null);
                 releaseFrameCache();
+                if (isCoarseOrLowMem) {
+                    for (const k of Object.keys(SPRITE_CACHE)) {
+                        const cache = SPRITE_CACHE[k];
+                        if (cache && cache.size > 48) {
+                            while (cache.size > 48) {
+                                const fk = cache.keys().next().value;
+                                if (fk === undefined) break;
+                                releaseEntry(cache.get(fk));
+                                cache.delete(fk);
+                            }
+                        }
+                    }
+                }
             }
         }, { passive: true });
     }
@@ -23080,7 +23323,8 @@ const GBMusic = (function () {
     function syncSettingsStorage() {
         try {
             const raw = localStorage.getItem('gaonBanaoSettings');
-            const obj = raw ? JSON.parse(raw) : {};
+            if (!raw) return;
+            const obj = JSON.parse(raw);
             if (obj && typeof obj === 'object') {
                 obj.musicMuted = !enabled;
                 localStorage.setItem('gaonBanaoSettings', JSON.stringify(obj));
@@ -23224,10 +23468,22 @@ const GBMusic = (function () {
     }
 
     function ensureGraph() {
-        const ctx = ensureAudioContext();
+        let ctx = ensureAudioContext();
         if (!ctx) return false;
+        if (ctx.state === 'closed') {
+            initialized = false;
+            bus = null; dryGain = null; wetGain = null; convolver = null;
+            droneNodes = null;
+            noiseBuf = null;
+            if (typeof audio !== 'undefined') audio.ctx = null;
+            ctx = ensureAudioContext();
+            if (!ctx || ctx.state === 'closed') return false;
+        }
         if ((ctx.state === 'suspended' || ctx.state === 'interrupted') && typeof ctx.resume === 'function') {
-            try { ctx.resume(); } catch (e) { }
+            try {
+                const p = ctx.resume();
+                if (p && typeof p.catch === 'function') p.catch(() => { });
+            } catch (e) { }
         }
         if (typeof ctx.addEventListener === 'function' && !ctx._gbStateWired) {
             ctx._gbStateWired = true;
@@ -23395,7 +23651,7 @@ const GBMusic = (function () {
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0001, now);
         g.gain.linearRampToValueAtTime(vol, now + 0.009);
-        g.gain.exponentialRampToValueAtTime(vol * 0.36, now + dur * 0.35);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * 0.36), now + dur * 0.35);
         g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
         const g2 = ctx.createGain(); g2.gain.value = 0.30;
@@ -23628,6 +23884,7 @@ const GBMusic = (function () {
     }
 
     function schedulerTick() {
+        if (typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden')) return;
         if (!enabled || !initialized || !audio.ctx || audio.muted) return;
         if (audio.ctx.state !== 'running') return;
 
@@ -23779,6 +24036,7 @@ const GBMusic = (function () {
         }
         if (!window._gbMusicVisWired) {
             window._gbMusicVisWired = true;
+            window.addEventListener('pagehide', suspendPlayback);
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden || document.visibilityState === 'hidden') {
                     if (schedulerId || droneNodes || (typeof audio !== 'undefined' && audio.ctx && audio.ctx.state === 'running')) {
@@ -23797,7 +24055,6 @@ const GBMusic = (function () {
             };
         }
         attachUnlockListeners();
-        syncSettingsStorage();
         syncUI();
         setTimeout(syncUI, 0);
     }
@@ -24473,7 +24730,7 @@ const GBRadiance = (function () {
     const FIRE_BLDS = new Set(['Bhatta', 'Tandoor']);
     const SANCTUARY_BLDS = new Set(['Masjid', 'GrandMasjid', 'Mazar']);
     const BAZAAR_BLDS = new Set(['Dhaba', 'Chowk', 'Baithak', 'Stall', 'Shop', 'Market', 'Mall', 'Bank']);
-    const HOME_CIVIC_BLDS = new Set(['Haveli', 'PakkaGhar', 'KachaGhar', 'MudHut', 'House', 'SmallApt', 'BigApt', 'Skyscraper', 'Maktab', 'School', 'University', 'Clinic', 'Hospital', 'Chowki', 'Thana', 'BusStop']);
+    const HOME_CIVIC_BLDS = new Set(['Haveli', 'PakkaGhar', 'KachaGhar', 'MudHut', 'House', 'SmallApt', 'BigApt', 'Skyscraper', 'Maktab', 'School', 'University', 'Clinic', 'Hospital', 'Chowki', 'Thana', 'BusStop', 'TubeWell']);
     const LIT_ROADS = new Set(['Street', 'Road', 'MainRoad', 'Highway', 'Bridge']);
     const FOLIAGE_BLDS = new Set(['Park', 'Garden', 'Park2x1', 'Park2x2', 'Park3x3', 'Park4x4', 'Park5x5', 'Garden2x1', 'Garden2x2', 'Tree']);
 
@@ -24641,74 +24898,146 @@ const GBRadiance = (function () {
         let emitters = 0;
         let occluders = 0;
 
-        for (let y = 0; y < N; y++) {
-            for (let x = 0; x < N; x++) {
-                const idx = (y * N + x) * 4;
-                if (x >= gs || y >= gs) {
-                    // Dark opaque padding outside map bounds
-                    scene[idx + 3] = 1.0;
-                    continue;
-                }
-                const t = state.grid[y][x];
-                const b = t ? t.building : 'None';
-                if (!b || b === 'None') {
-                    if (foliageMap[y * gs + x] > 0.5) {
-                        scene[idx + 3] = 0.26; // semi-transparent tree canopy
+        if (gs <= N) {
+            for (let y = 0; y < N; y++) {
+                for (let x = 0; x < N; x++) {
+                    const idx = (y * N + x) * 4;
+                    if (x >= gs || y >= gs) {
+                        // Dark opaque padding outside map bounds
+                        scene[idx + 3] = 1.0;
+                        continue;
                     }
-                    continue;
-                }
-                if (FOLIAGE_BLDS.has(b)) {
-                    scene[idx + 3] = 0.22;
-                    continue;
-                }
-                if (LIT_ROADS.has(b)) {
-                    const isLit = ((x + y) & 1) === 0 || b === 'MainRoad' || b === 'Bridge';
-                    if (isLit && dk > 0.08) {
-                        const g = 0.72 * nightGain;
-                        scene[idx] = 1.0 * g;
-                        scene[idx + 1] = 0.72 * g;
-                        scene[idx + 2] = 0.34 * g;
-                        scene[idx + 3] = 0.16;
+                    const t = state.grid[y][x];
+                    const b = t ? t.building : 'None';
+                    if (!b || b === 'None') {
+                        if (foliageMap[y * gs + x] > 0.5) {
+                            scene[idx + 3] = 0.26; // semi-transparent tree canopy
+                        }
+                        continue;
+                    }
+                    if (FOLIAGE_BLDS.has(b)) {
+                        scene[idx + 3] = 0.22;
+                        continue;
+                    }
+                    if (LIT_ROADS.has(b)) {
+                        const isLit = ((x + y) & 1) === 0 || b === 'MainRoad' || b === 'Bridge';
+                        if (isLit && dk > 0.08) {
+                            const g = 0.72 * nightGain;
+                            scene[idx] = 1.0 * g;
+                            scene[idx + 1] = 0.72 * g;
+                            scene[idx + 2] = 0.34 * g;
+                            scene[idx + 3] = 0.16;
+                            emitters++;
+                        }
+                        continue;
+                    }
+                    if (b === 'DirtPath' || b === 'Farm' || b === 'IrrigatedFarm' || b === 'SportsGround') continue;
+
+                    // Solid building occluder with culturally accurate Pakistani light emission
+                    let op = 0.72;
+                    let er = 0, eg = 0, eb = 0;
+                    if (FIRE_BLDS.has(b)) {
+                        op = 0.84;
+                        const g = (1.65 + 0.9 * dk) * flicker;
+                        er = 2.1 * g; eg = 0.78 * g; eb = 0.2 * g;
+                        emitters++;
+                    } else if (SANCTUARY_BLDS.has(b)) {
+                        op = 0.86;
+                        const g = 1.15 * nightGain;
+                        er = 1.28 * g; eg = 1.32 * g; eb = 0.78 * g;
+                        emitters++;
+                    } else if (BAZAAR_BLDS.has(b)) {
+                        op = 0.78;
+                        const g = 1.25 * nightGain * (b === 'Dhaba' ? flicker : 1);
+                        er = 1.6 * g; eg = 1.04 * g; eb = 0.42 * g;
+                        emitters++;
+                    } else if (HOME_CIVIC_BLDS.has(b)) {
+                        op = (b === 'Haveli' || b === 'BigApt' || b === 'Skyscraper' || b === 'Hospital') ? 0.88 : 0.72;
+                        const g = 0.88 * nightGain;
+                        er = 1.05 * g; eg = 0.76 * g; eb = 0.36 * g;
+                        emitters++;
+                    } else if (b === 'Workshop' || b === 'Factory' || b === 'DieselGenerator') {
+                        op = 0.86;
+                        const g = 0.95 * nightGain;
+                        er = 1.35 * g; eg = 0.82 * g; eb = 0.34 * g;
                         emitters++;
                     }
-                    continue;
+                    scene[idx] = er;
+                    scene[idx + 1] = eg;
+                    scene[idx + 2] = eb;
+                    scene[idx + 3] = op;
+                    occluders++;
                 }
-                if (b === 'DirtPath' || b === 'Farm' || b === 'IrrigatedFarm' || b === 'SportsGround') continue;
+            }
+        } else {
+            // Downsample grids larger than solver cap (N = 64, e.g. 70x70 or 80x80) safely without OOB
+            for (let y = 0; y < gs; y++) {
+                const row = state.grid[y];
+                if (!row) continue;
+                const sy = Math.min(N - 1, Math.floor((y * N) / gs));
+                for (let x = 0; x < gs; x++) {
+                    const sx = Math.min(N - 1, Math.floor((x * N) / gs));
+                    const idx = (sy * N + sx) * 4;
+                    const t = row[x];
+                    const b = t ? t.building : 'None';
+                    if (!b || b === 'None') {
+                        if (foliageMap[y * gs + x] > 0.5 && scene[idx + 3] < 0.26) {
+                            scene[idx + 3] = 0.26;
+                        }
+                        continue;
+                    }
+                    if (FOLIAGE_BLDS.has(b)) {
+                        if (scene[idx + 3] < 0.22) scene[idx + 3] = 0.22;
+                        continue;
+                    }
+                    if (LIT_ROADS.has(b)) {
+                        const isLit = ((x + y) & 1) === 0 || b === 'MainRoad' || b === 'Bridge';
+                        if (isLit && dk > 0.08) {
+                            const g = 0.72 * nightGain;
+                            if (1.0 * g > scene[idx]) scene[idx] = 1.0 * g;
+                            if (0.72 * g > scene[idx + 1]) scene[idx + 1] = 0.72 * g;
+                            if (0.34 * g > scene[idx + 2]) scene[idx + 2] = 0.34 * g;
+                            if (scene[idx + 3] < 0.16) scene[idx + 3] = 0.16;
+                            emitters++;
+                        }
+                        continue;
+                    }
+                    if (b === 'DirtPath' || b === 'Farm' || b === 'IrrigatedFarm' || b === 'SportsGround') continue;
 
-                // Solid building occluder with culturally accurate Pakistani light emission
-                let op = 0.72;
-                let er = 0, eg = 0, eb = 0;
-                if (FIRE_BLDS.has(b)) {
-                    op = 0.84;
-                    const g = (1.65 + 0.9 * dk) * flicker;
-                    er = 2.1 * g; eg = 0.78 * g; eb = 0.2 * g;
-                    emitters++;
-                } else if (SANCTUARY_BLDS.has(b)) {
-                    op = 0.86;
-                    const g = 1.15 * nightGain;
-                    er = 1.28 * g; eg = 1.32 * g; eb = 0.78 * g;
-                    emitters++;
-                } else if (BAZAAR_BLDS.has(b)) {
-                    op = 0.78;
-                    const g = 1.25 * nightGain * (b === 'Dhaba' ? flicker : 1);
-                    er = 1.6 * g; eg = 1.04 * g; eb = 0.42 * g;
-                    emitters++;
-                } else if (HOME_CIVIC_BLDS.has(b)) {
-                    op = (b === 'Haveli' || b === 'BigApt' || b === 'Skyscraper' || b === 'Hospital') ? 0.88 : 0.72;
-                    const g = 0.88 * nightGain;
-                    er = 1.05 * g; eg = 0.76 * g; eb = 0.36 * g;
-                    emitters++;
-                } else if (b === 'Workshop' || b === 'Factory' || b === 'DieselGenerator') {
-                    op = 0.86;
-                    const g = 0.95 * nightGain;
-                    er = 1.35 * g; eg = 0.82 * g; eb = 0.34 * g;
-                    emitters++;
+                    let op = 0.72;
+                    let er = 0, eg = 0, eb = 0;
+                    if (FIRE_BLDS.has(b)) {
+                        op = 0.84;
+                        const g = (1.65 + 0.9 * dk) * flicker;
+                        er = 2.1 * g; eg = 0.78 * g; eb = 0.2 * g;
+                        emitters++;
+                    } else if (SANCTUARY_BLDS.has(b)) {
+                        op = 0.86;
+                        const g = 1.15 * nightGain;
+                        er = 1.28 * g; eg = 1.32 * g; eb = 0.78 * g;
+                        emitters++;
+                    } else if (BAZAAR_BLDS.has(b)) {
+                        op = 0.78;
+                        const g = 1.25 * nightGain * (b === 'Dhaba' ? flicker : 1);
+                        er = 1.6 * g; eg = 1.04 * g; eb = 0.42 * g;
+                        emitters++;
+                    } else if (HOME_CIVIC_BLDS.has(b)) {
+                        op = (b === 'Haveli' || b === 'BigApt' || b === 'Skyscraper' || b === 'Hospital') ? 0.88 : 0.72;
+                        const g = 0.88 * nightGain;
+                        er = 1.05 * g; eg = 0.76 * g; eb = 0.36 * g;
+                        emitters++;
+                    } else if (b === 'Workshop' || b === 'Factory' || b === 'DieselGenerator') {
+                        op = 0.86;
+                        const g = 0.95 * nightGain;
+                        er = 1.35 * g; eg = 0.82 * g; eb = 0.34 * g;
+                        emitters++;
+                    }
+                    if (er > scene[idx]) scene[idx] = er;
+                    if (eg > scene[idx + 1]) scene[idx + 1] = eg;
+                    if (eb > scene[idx + 2]) scene[idx + 2] = eb;
+                    if (op > scene[idx + 3]) scene[idx + 3] = op;
+                    occluders++;
                 }
-                scene[idx] = er;
-                scene[idx + 1] = eg;
-                scene[idx + 2] = eb;
-                scene[idx + 3] = op;
-                occluders++;
             }
         }
 
@@ -24718,12 +25047,18 @@ const GBRadiance = (function () {
         const data = radImg.data;
         const exposure = debugView === 1 ? 1.45 : (0.68 + 1.05 * dk);
         for (let y = 0; y < gs; y++) {
+            const sy = gs > N ? Math.min(N - 1, Math.floor((y * N) / gs)) : y;
             for (let x = 0; x < gs; x++) {
-                const fi = (y * N + x) * 4;
+                const sx = gs > N ? Math.min(N - 1, Math.floor((x * N) / gs)) : x;
+                const fi = (sy * N + sx) * 4;
                 const pi = (y * gs + x) * 4;
                 if (debugView === 2) {
                     const v = Math.round(sunVis[y * gs + x] * 255);
                     data[pi] = v; data[pi + 1] = v; data[pi + 2] = v; data[pi + 3] = 190;
+                    continue;
+                }
+                if (fi + 3 >= fl.length) {
+                    data[pi] = 0; data[pi + 1] = 0; data[pi + 2] = 0; data[pi + 3] = 0;
                     continue;
                 }
                 const lum = fl[fi + 3];
@@ -24772,8 +25107,10 @@ const GBRadiance = (function () {
         const timeDirty = Math.abs(tm - lastSolveTime) >= 0.12;
         const flickerDirty = dk > 0.18 && (nowMs - lastSolveClock) >= 240;
 
-        if (gridDirty || timeDirty || flickerDirty) {
+        if (gridDirty || timeDirty) {
             buildHeightAndSun(gs, tm, gv);
+        }
+        if (gridDirty || timeDirty || flickerDirty) {
             solveScene(gs, tm, gv, nowMs, lvl);
         }
         return true;
@@ -24824,29 +25161,44 @@ const GBRadiance = (function () {
         // 4b. iso-native Isometric Water Fresnel Sky Sheen, Ripples & Bank Reflections
         if (isWater) {
             const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
-            c.save();
-            c.beginPath();
-            c.moveTo(cx, cy - hh);
-            c.lineTo(cx + hw, cy);
-            c.lineTo(cx, cy + hh);
-            c.lineTo(cx - hw, cy);
-            c.closePath();
-            c.clip();
+            const useClip = lvl >= 2 && !isCoarseOrLowMem;
 
             // Time-of-day Fresnel sky reflection
             let skyCol;
             if (dk > 0.65) skyCol = `rgba(42, 72, 128, ${(0.20 * dk).toFixed(3)})`;
             else if (tm >= 16.8 || tm <= 7.2) skyCol = 'rgba(255, 206, 132, 0.22)';
             else skyCol = 'rgba(170, 222, 255, 0.14)';
-            c.fillStyle = skyCol;
-            c.fillRect(cx - hw, cy - hh, TILE_W, TILE_H);
+
+            if (useClip) {
+                c.save();
+                c.beginPath();
+                c.moveTo(cx, cy - hh);
+                c.lineTo(cx + hw, cy);
+                c.lineTo(cx, cy + hh);
+                c.lineTo(cx - hw, cy);
+                c.closePath();
+                c.clip();
+                c.fillStyle = skyCol;
+                c.fillRect(cx - hw, cy - hh, TILE_W, TILE_H);
+            } else {
+                // Fast unclipped path for low GFX / coarse-pointer / low-memory devices
+                c.beginPath();
+                c.moveTo(cx, cy - hh);
+                c.lineTo(cx + hw, cy);
+                c.lineTo(cx, cy + hh);
+                c.lineTo(cx - hw, cy);
+                c.closePath();
+                c.fillStyle = skyCol;
+                c.fill();
+            }
+
             if (dk <= 0.65 && (tm >= 16.8 || tm <= 7.2)) {
                 c.fillStyle = 'rgba(255, 232, 178, 0.18)';
                 c.fillRect(cx - hw * 0.42, cy - hh * 0.25, hw * 0.84, 2.2);
             }
 
             // Soft flipped bank-building reflection on High GFX (non-low-memory)
-            if (lvl >= 2 && !isCoarseOrLowMem) {
+            if (useClip) {
                 const banks = [[x, y - 1], [x - 1, y], [x - 1, y - 1]];
                 for (let bi = 0; bi < banks.length; bi++) {
                     const bx = banks[bi][0];
@@ -24865,22 +25217,41 @@ const GBRadiance = (function () {
 
             // Reciprocal HRC lantern shimmer reflected on ripples at dusk/night
             if (solver && solver.fluence) {
-                const fi = (y * solver.N + x) * 4;
-                const flR = solver.fluence[fi];
-                const flG = solver.fluence[fi + 1];
-                const flB = solver.fluence[fi + 2];
-                const lum = solver.fluence[fi + 3];
-                if (lum > 0.03) {
-                    const m = agx(flR * 1.1, flG * 1.1, flB * 1.1);
-                    const a = Math.min(0.45, lum * (0.28 + 0.4 * dk));
-                    const ripY = cy - 4 + ((now / 380 + x * 1.7 + y * 2.3) % 10);
-                    const ripShift = Math.sin(now / 520 + x * 2.1 + y) * 3.5;
-                    c.fillStyle = `rgba(${Math.round(m[0] * 255)}, ${Math.round(m[1] * 255)}, ${Math.round(m[2] * 255)}, ${a.toFixed(3)})`;
-                    c.fillRect(cx - hw * 0.48 + ripShift, ripY, hw * 0.96, 2.2);
-                    c.fillRect(cx - hw * 0.30 - ripShift * 0.7, (ripY + 5) > cy + hh ? ripY - 7 : ripY + 5, hw * 0.6, 1.5);
+                const fl = solver.fluence;
+                const N = solver.N;
+                const sx = mapSize > N ? Math.min(N - 1, Math.floor((x * N) / mapSize)) : x;
+                const sy = mapSize > N ? Math.min(N - 1, Math.floor((y * N) / mapSize)) : y;
+                const fi = (sy * N + sx) * 4;
+                if (fi >= 0 && fi + 3 < fl.length) {
+                    const flR = fl[fi];
+                    const flG = fl[fi + 1];
+                    const flB = fl[fi + 2];
+                    const lum = fl[fi + 3];
+                    if (lum > 0.03) {
+                        const m = agx(flR * 1.1, flG * 1.1, flB * 1.1);
+                        const a = Math.min(0.45, lum * (0.28 + 0.4 * dk));
+                        const ripY = cy - 4 + ((now / 380 + x * 1.7 + y * 2.3) % 10);
+                        const ripShift = Math.sin(now / 520 + x * 2.1 + y) * 3.5;
+                        c.fillStyle = `rgba(${Math.round(m[0] * 255)}, ${Math.round(m[1] * 255)}, ${Math.round(m[2] * 255)}, ${a.toFixed(3)})`;
+                        if (useClip) {
+                            c.fillRect(cx - hw * 0.48 + ripShift, ripY, hw * 0.96, 2.2);
+                            c.fillRect(cx - hw * 0.30 - ripShift * 0.7, (ripY + 5) > cy + hh ? ripY - 7 : ripY + 5, hw * 0.6, 1.5);
+                        } else {
+                            // Inset ripple bars mathematically guaranteed inside the isometric diamond
+                            const maxH1 = Math.max(0, hw * (1 - Math.abs(ripY - cy) / hh) * 0.88);
+                            const w1 = Math.min(hw * 0.90, maxH1 * 1.6);
+                            const s1 = Math.max(-maxH1 + w1 * 0.5, Math.min(maxH1 - w1 * 0.5, ripShift));
+                            if (w1 > 2) c.fillRect(cx - w1 * 0.5 + s1, ripY, w1, 2.2);
+                            const ripY2 = (ripY + 5) > cy + hh * 0.65 ? ripY - 7 : ripY + 5;
+                            const maxH2 = Math.max(0, hw * (1 - Math.abs(ripY2 - cy) / hh) * 0.85);
+                            const w2 = Math.min(hw * 0.58, maxH2 * 1.5);
+                            const s2 = Math.max(-maxH2 + w2 * 0.5, Math.min(maxH2 - w2 * 0.5, -ripShift * 0.7));
+                            if (w2 > 2) c.fillRect(cx - w2 * 0.5 + s2, ripY2, w2, 1.5);
+                        }
+                    }
                 }
             }
-            c.restore();
+            if (useClip) c.restore();
         }
     }
 
