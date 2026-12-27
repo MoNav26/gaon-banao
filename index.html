@@ -4308,7 +4308,8 @@
         function computeEffectiveScale(w, h) {
             const isMobile = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width || w, screen.height || h) <= 900;
             const dpr = window.devicePixelRatio || 1;
-            let s = isMobile ? Math.min(dpr, 1.75) : Math.min(dpr, 2);
+            const dm = navigator.deviceMemory || 0;
+            let s = isMobile ? Math.min(dpr, (dm > 0 && dm <= 2) ? 1.15 : 1.35) : Math.min(dpr, 2);
             if (!(s > 0)) s = 1;
             if (w > 0 && h > 0 && w * h * s * s > MAX_CANVAS_PIXELS) {
                 s = Math.sqrt(MAX_CANVAS_PIXELS / (w * h));
@@ -4566,63 +4567,69 @@
             const _vMaxY = (_vh - camera.y) / camera.zoom + 520;
 
             const _visTiles = [];
-            // PASS 1: Terrain, water, ground effects, ground overlays & flat roads/bridges
+            // PASS 1a: Single seamless base grass diamond + zone tints + batched grass tufts
+            if (window.GBX) {
+                const _c0 = cartToIso(0, 0), _c1 = cartToIso(GRID_SIZE, 0), _c2 = cartToIso(GRID_SIZE, GRID_SIZE), _c3 = cartToIso(0, GRID_SIZE);
+                ctx.fillStyle = colors.grass;
+                ctx.beginPath();
+                ctx.moveTo(_c0.x, _c0.y); ctx.lineTo(_c1.x, _c1.y); ctx.lineTo(_c2.x, _c2.y); ctx.lineTo(_c3.x, _c3.y);
+                ctx.closePath(); ctx.fill();
+            }
             for (let y = 0; y < GRID_SIZE; y++) {
                 for (let x = 0; x < GRID_SIZE; x++) {
                     const tile = state.grid[y][x];
                     const iso = cartToIso(x, y);
                     if (iso.x < _vMinX || iso.x > _vMaxX || iso.y < _vMinY || iso.y > _vMaxY) continue;
                     _visTiles.push({ x, y, tile, iso });
-                    if (tile.terrain === 'river' && !window.GBX) {
-                        const t = Date.now() / 800;
-                        const wave = Math.sin(t + x * 0.4 - y * 0.3) * 0.5 + 0.5;
-                        const _rr = Math.round(2 + wave * 77);
-                        const _rg = Math.round(136 + wave * 59);
-                        const _rb = Math.round(209 + wave * 38);
-                        ctx.fillStyle = `rgb(${_rr},${_rg},${_rb})`;
+                    if (!window.GBX) {
+                        if (tile.terrain === 'river') {
+                            const t = Date.now() / 800;
+                            const wave = Math.sin(t + x * 0.4 - y * 0.3) * 0.5 + 0.5;
+                            ctx.fillStyle = `rgb(${Math.round(2 + wave * 77)},${Math.round(136 + wave * 59)},${Math.round(209 + wave * 38)})`;
+                        } else if (tile.terrain === 'pond') ctx.fillStyle = '#4FC3F7';
+                        else ctx.fillStyle = colors.grass;
+                        ctx.beginPath();
+                        ctx.moveTo(iso.x, iso.y); ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
+                        ctx.lineTo(iso.x, iso.y + TILE_H); ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
+                        ctx.closePath(); ctx.fill();
+                        ctx.strokeStyle = ctx.fillStyle;
+                        ctx.lineWidth = Math.max(0.75, 0.9 / Math.max(0.5, camera.zoom));
+                        ctx.stroke();
                     }
-                    else if (tile.terrain === 'pond' && !window.GBX) {
-                        ctx.fillStyle = '#4FC3F7';
-                    } else if (tile.terrain === 'forest') ctx.fillStyle = colors.grass;
-                    else {
-                        ctx.fillStyle = colors.grass;
-                    }
-
-                    ctx.beginPath();
-                    ctx.moveTo(iso.x, iso.y);
-                    ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
-                    ctx.lineTo(iso.x, iso.y + TILE_H);
-                    ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.strokeStyle = ctx.fillStyle;
-                    ctx.lineWidth = Math.max(0.75, 0.9 / Math.max(0.5, camera.zoom));
-                    ctx.stroke();
                     if (tile.terrain === 'grass' && (tile.zone === 'Residential' || tile.zone === 'Commercial' || tile.zone === 'Agricultural')) {
                         ctx.fillStyle = tile.zone === 'Residential' ? 'rgba(190,242,100,0.38)' :
                                         tile.zone === 'Commercial' ? 'rgba(147,197,253,0.38)' : 'rgba(253,224,71,0.38)';
-                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.moveTo(iso.x, iso.y); ctx.lineTo(iso.x + TILE_W/2, iso.y + TILE_H/2);
+                        ctx.lineTo(iso.x, iso.y + TILE_H); ctx.lineTo(iso.x - TILE_W/2, iso.y + TILE_H/2);
+                        ctx.closePath(); ctx.fill();
                     }
-
-                    if (tile.terrain === 'grass' && tile.building === 'None' && tile.gbxDecor !== 'paving' && tile.gbxDecor !== 'courtyard' && tile.gbxDecor !== 'garden') {
-                        const tufts = 2 + Math.floor(tileHash(x * 13, y * 17) * 4);
-                        ctx.strokeStyle = 'rgba(46, 125, 50, 0.85)';
-                        ctx.lineWidth = 0.7;
-                        for (let t = 0; t < tufts; t++) {
-                            const u = tileHash(x * 23 + t * 31, y * 37 + t * 41);
-                            const v = tileHash(x * 41 + t * 53, y * 47 + t * 59);
-                            const tx = iso.x + (u - 0.5) * TILE_W * 0.6;
-                            const ty = iso.y + TILE_H * 0.25 + (v - 0.5) * TILE_H * 0.35;
-                            ctx.beginPath();
-                            ctx.moveTo(tx, ty);
-                            ctx.lineTo(tx - 1.2, ty - 2.5);
-                            ctx.moveTo(tx, ty);
-                            ctx.lineTo(tx,        ty - 3);
-                            ctx.moveTo(tx, ty);
-                            ctx.lineTo(tx + 1.2, ty - 2.5);
-                            ctx.stroke();
-                        }
+                }
+            }
+            // Batch ALL grass tufts across visible tiles into a SINGLE stroke() call
+            ctx.strokeStyle = 'rgba(46, 125, 50, 0.85)';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            for (let _ti = 0; _ti < _visTiles.length; _ti++) {
+                const { x, y, tile, iso } = _visTiles[_ti];
+                if (tile.terrain === 'grass' && tile.building === 'None' && tile.gbxDecor !== 'paving' && tile.gbxDecor !== 'courtyard' && tile.gbxDecor !== 'garden') {
+                    const tufts = 2 + Math.floor(tileHash(x * 13, y * 17) * 4);
+                    for (let t = 0; t < tufts; t++) {
+                        const u = tileHash(x * 23 + t * 31, y * 37 + t * 41);
+                        const v = tileHash(x * 41 + t * 53, y * 47 + t * 59);
+                        const tx = iso.x + (u - 0.5) * TILE_W * 0.6;
+                        const ty = iso.y + TILE_H * 0.25 + (v - 0.5) * TILE_H * 0.35;
+                        ctx.moveTo(tx, ty); ctx.lineTo(tx - 1.2, ty - 2.5);
+                        ctx.moveTo(tx, ty); ctx.lineTo(tx, ty - 3);
+                        ctx.moveTo(tx, ty); ctx.lineTo(tx + 1.2, ty - 2.5);
                     }
+                }
+            }
+            ctx.stroke();
+            // PASS 1b: Ground details, lighting, overlays & flat roads/bridges
+            for (let _ti = 0; _ti < _visTiles.length; _ti++) {
+                const { x, y, tile, iso } = _visTiles[_ti];
+                {
 
                     if (tile.terrain === 'pond' && !window.GBX) {
                         const rippleT = (Date.now() / 1500 + (x * 0.7 + y * 0.3)) % 1;
@@ -5002,7 +5009,14 @@
             if (window.GBStyle) GBStyle.apply(ctx);
 
             if (window._gbRafId) cancelAnimationFrame(window._gbRafId);
-            window._gbRafId = requestAnimationFrame(render);
+            window._gbRafId = requestAnimationFrame(_gbRafTick);
+        }
+        function _gbRafTick(ts) {
+            if (document.body.classList.contains('on-landing') && _lastRenderTs && ts && (ts - _lastRenderTs) < 48) {
+                window._gbRafId = requestAnimationFrame(_gbRafTick);
+                return;
+            }
+            render(ts);
         }
 
         const STARS = [];
@@ -16074,32 +16088,47 @@ body.gbx-touch canvas { touch-action: none; }`;
             const SPRING_FLOWERS = ['#facc15', '#fffbeb', '#fda4af', '#fde047'];
             const AUTUMN_LEAVES = ['#eab308', '#d97706', '#c2410c', '#f59e0b'];
             // ---- 1. soft ground shadows, water shimmer, seasonal ground accents + monsoon puddles ----
+            const _gfFrame = { bkt: -1, tm: -1, se: -1, q: -1, day: 1, dk: 0, wm: 0, mon: false, lean: 0, len: 1, shA: 0, mWarm: null, mCool: null, fBrush: null, verge: null, shad: null };
             function gfxGround(c, iso, x, y, t) {
                 const q = gfx(); if (!q) return;
-                const cx = iso.x, cy = iso.y + TILE_H_HALF;
                 const b = t.building, tm = state.time, se = state.seasonIndex;
-                const day = sunUp(tm), dk = darkness(tm), wm = warmth(tm), mon = MONSOON.has(se);
                 const now = performance.now();
+                const bkt = now >> 4;
+                if (bkt !== _gfFrame.bkt || Math.abs(tm - _gfFrame.tm) > 0.002 || se !== _gfFrame.se || q !== _gfFrame.q) {
+                    const day = sunUp(tm), dk = darkness(tm), wm = warmth(tm), mon = MONSOON.has(se);
+                    _gfFrame.bkt = bkt; _gfFrame.tm = tm; _gfFrame.se = se; _gfFrame.q = q;
+                    _gfFrame.day = day; _gfFrame.dk = dk; _gfFrame.wm = wm; _gfFrame.mon = mon;
+                    _gfFrame.lean = Math.max(-1, Math.min(1, (12.5 - tm) / 6));
+                    _gfFrame.len = 1 + (1 - day) * 0.65;
+                    _gfFrame.shA = (0.20 + 0.17 * day) * (1 - dk * 0.72) * (mon ? 0.72 : 1);
+                    _gfFrame.mWarm = meadowWarmSpr();
+                    _gfFrame.mCool = meadowCoolSpr();
+                    _gfFrame.fBrush = forestBrushSpr();
+                    _gfFrame.verge = vergeSpr();
+                    _gfFrame.shad = shadowSpr();
+                }
+                const day = _gfFrame.day, dk = _gfFrame.dk, wm = _gfFrame.wm, mon = _gfFrame.mon;
+                const cx = iso.x, cy = iso.y + TILE_H_HALF;
+                const prevA = c.globalAlpha;
 
                 // 1.0 Macro world-space meadow drift wash (4-8 tile sunlit/shaded variation) & feathered forest underbrush
                 if (t.terrain === 'grass' || t.terrain === 'forest') {
                     const drift = getMeadowDrift(x, y);
-                    if (t.terrain === 'grass' && b === 'None' && Math.abs(drift) > 0.16 && !t.flooded) {
+                    const driftThresh = q <= 1 ? 0.28 : 0.16;
+                    if (t.terrain === 'grass' && b === 'None' && Math.abs(drift) > driftThresh && !t.flooded) {
                         const mw = TILE_W * 1.95, mh = TILE_H * 1.95;
-                        c.save();
-                        c.globalAlpha = Math.min(0.65, (Math.abs(drift) - 0.16) * 0.72) * (mon ? 0.35 : 1) * (1 - dk * 0.55);
-                        c.drawImage(drift > 0 ? meadowWarmSpr() : meadowCoolSpr(), cx - mw / 2, cy - mh / 2, mw, mh);
-                        c.restore();
+                        c.globalAlpha = prevA * Math.min(0.65, (Math.abs(drift) - 0.16) * 0.72) * (mon ? 0.35 : 1) * (1 - dk * 0.55);
+                        c.drawImage(drift > 0 ? _gfFrame.mWarm : _gfFrame.mCool, cx - mw / 2, cy - mh / 2, mw, mh);
+                        c.globalAlpha = prevA;
                     }
                     if (t.terrain === 'forest') {
                         // Feathered organic woodland underbrush breaking up hard diamond forest edges
                         const bw = TILE_W * 1.42, bh = TILE_H * 1.42;
                         const ox = (tileHash(x * 11, y * 7) - 0.5) * 8;
                         const oy = (tileHash(x * 7, y * 13) - 0.5) * 4;
-                        c.save();
-                        c.globalAlpha = (q > 1 ? 0.72 : 0.55) * (1 - dk * 0.45);
-                        c.drawImage(forestBrushSpr(), cx - bw / 2 + ox, cy - bh / 2 + oy, bw, bh);
-                        c.restore();
+                        c.globalAlpha = prevA * (q > 1 ? 0.72 : 0.55) * (1 - dk * 0.45);
+                        c.drawImage(_gfFrame.fBrush, cx - bw / 2 + ox, cy - bh / 2 + oy, bw, bh);
+                        c.globalAlpha = prevA;
                     } else if (t.terrain === 'grass' && b === 'None' && q > 1) {
                         // Subtle feathered moss fringe on grass tiles bordering forest
                         const fN = tileAt(x, y - 1), fE = tileAt(x + 1, y), fS = tileAt(x, y + 1), fW = tileAt(x - 1, y);
@@ -16107,10 +16136,9 @@ body.gbx-touch canvas { touch-action: none; }`;
                                      (fS && fS.terrain === 'forest') || (fW && fW.terrain === 'forest');
                         if (adjF) {
                             const bw = TILE_W * 1.15, bh = TILE_H * 1.15;
-                            c.save();
-                            c.globalAlpha = 0.38 * (1 - dk * 0.5);
-                            c.drawImage(forestBrushSpr(), cx - bw / 2, cy - bh / 2, bw, bh);
-                            c.restore();
+                            c.globalAlpha = prevA * 0.38 * (1 - dk * 0.5);
+                            c.drawImage(_gfFrame.fBrush, cx - bw / 2, cy - bh / 2, bw, bh);
+                            c.globalAlpha = prevA;
                         }
                     }
                 }
@@ -16122,25 +16150,22 @@ body.gbx-touch canvas { touch-action: none; }`;
                     if (t.terrain === 'grass') {
                         // Subtle beaten-earth apron seating standalone buildings naturally into the meadow
                         const vw = TILE_W * (t.gbxBig ? 1.82 : 1.06), vh = TILE_H * (t.gbxBig ? 1.72 : 1.02);
-                        c.save();
-                        c.globalAlpha = (q > 1 ? 0.62 : 0.46) * (1 - dk * 0.45);
-                        c.drawImage(vergeSpr(), cx - vw / 2, scy - vh / 2 + TILE_H * 0.04, vw, vh);
-                        c.restore();
+                        c.globalAlpha = prevA * (q > 1 ? 0.62 : 0.46) * (1 - dk * 0.45);
+                        c.drawImage(_gfFrame.verge, cx - vw / 2, scy - vh / 2 + TILE_H * 0.04, vw, vh);
+                        c.globalAlpha = prevA;
                     }
-                    const a = (0.20 + 0.17 * day) * (1 - dk * 0.72) * (mon ? 0.72 : 1);
+                    const a = _gfFrame.shA;
                     if (a > 0.02) {
-                        const lean = Math.max(-1, Math.min(1, (12.5 - tm) / 6));          // morning: shadows lean west (left), evening: east
-                        const len = 1 + (1 - day) * 0.65;
+                        const lean = _gfFrame.lean, len = _gfFrame.len;
                         const w = TILE_W * big * len, h = TILE_H * big * 0.94;
-                        const spr = shadowSpr();
-                        c.save();
-                        c.globalAlpha = a;
+                        const spr = _gfFrame.shad;
+                        c.globalAlpha = prevA * a;
                         c.drawImage(spr, cx - w / 2 - lean * TILE_W * 0.13 * len, scy - h / 2 + TILE_H * 0.08, w, h);
                         // Strengthened tight plinth contact-AO directly beneath the building base
                         const cw = TILE_W * big * 0.76, ch = TILE_H * big * 0.52;
-                        c.globalAlpha = Math.min(0.42, (q > 1 ? a * 1.15 : a * 0.92));
+                        c.globalAlpha = prevA * Math.min(0.42, (q > 1 ? a * 1.15 : a * 0.92));
                         c.drawImage(spr, cx - cw / 2, scy - ch / 2 + TILE_H * 0.07, cw, ch);
-                        c.restore();
+                        c.globalAlpha = prevA;
                     }
                 }
 
@@ -27009,7 +27034,7 @@ const GBRadiance = (function () {
     }
 
     function ensureBuffers(gs, lvl) {
-        const wantN = (lvl >= 2 && !isCoarseOrLowMem && gs > 32) ? 64 : Math.min(64, Math.max(32, nextPow2(gs)));
+        const wantN = isCoarseOrLowMem ? 16 : ((lvl >= 2 && gs > 32) ? 64 : Math.min(64, Math.max(32, nextPow2(gs))));
         const wantTent = lvl >= 2 && !isCoarseOrLowMem;
         if (!solver || solverN !== wantN || solverTent !== wantTent) {
             solver = new ReciprocalHRC(wantN, wantTent);
@@ -27368,7 +27393,7 @@ const GBRadiance = (function () {
                 }
             }
         }
-        if (debugView === 0 && radBlurBuf) {
+        if (debugView === 0 && radBlurBuf && !isCoarseOrLowMem) {
             radBlurBuf.set(data);
             for (let y = 0; y < gs; y++) {
                 const y0 = y > 0 ? y - 1 : 0, y1 = y < gs - 1 ? y + 1 : gs - 1;
@@ -27410,7 +27435,8 @@ const GBRadiance = (function () {
         const dk = currentDarkness(tm);
         const gridDirty = gv !== lastGridVer || lvl !== lastSolveGfx;
         const timeDirty = Math.abs(tm - lastSolveTime) >= 0.12;
-        const flickerDirty = dk > 0.18 && (nowMs - lastSolveClock) >= 240;
+        const flickerMs = isCoarseOrLowMem ? 680 : 280;
+        const flickerDirty = dk > 0.18 && (nowMs - lastSolveClock) >= flickerMs;
 
         if (gridDirty || timeDirty) {
             buildHeightAndSun(gs, tm, gv);
@@ -27424,6 +27450,39 @@ const GBRadiance = (function () {
     // =========================================================================
     // 4. PUBLIC RENDER HOOKS (Sun Shadows, Water Reflections, World AgX GI)
     // =========================================================================
+    const _fg = {
+        tm: -999, se: -1, lvl: -1, dk: 0, grade: null, useClip: false,
+        leafSpr: null, wallSpr: null, aoSpr: null, sssSpr: null, wetSpr: null,
+        isMonsoon: false, shBase: 0, sssAlpha: 0, aoBase: 0,
+        skyCol: '', shallowCol: '', deepCol: '', fmRgb: '240,252,255',
+    };
+    function _syncGroundFrame(tm, se, lvl) {
+        if (Math.abs(tm - _fg.tm) <= 0.002 && se === _fg.se && lvl === _fg.lvl && _fg.grade) return;
+        const dk = currentDarkness(tm);
+        const grade = gradeForTime(tm, dk);
+        const lf = mixOklab([0.19, 0.29, 0.12], [0.28, 0.22, 0.20], grade.gm * 0.5);
+        const sh = grade.shadow;
+        const sssRgb = mixOklab([0.74, 0.90, 0.34], [1.0, 0.78, 0.36], grade.gm);
+        const hr = grade.sky.horizon;
+        const ws = grade.waterSky;
+        const skyA = dk > 0.55 ? (0.14 + 0.14 * dk) : (0.13 + 0.13 * grade.gm);
+        _fg.tm = tm; _fg.se = se; _fg.lvl = lvl; _fg.dk = dk; _fg.grade = grade;
+        _fg.useClip = lvl >= 2 && !isCoarseOrLowMem;
+        _fg.isMonsoon = (se === 4 || se === 5);
+        _fg.leafSpr = getSoftShadowSpr(Math.round(lf[0] * 255), Math.round(lf[1] * 255), Math.round(lf[2] * 255));
+        _fg.wallSpr = getSoftShadowSpr(Math.round(sh[0] * 255), Math.round(sh[1] * 255), Math.round(sh[2] * 255));
+        _fg.aoSpr = getSoftShadowSpr(32, 24, 34);
+        _fg.sssSpr = getSoftShadowSpr(Math.round(sssRgb[0] * 255), Math.round(sssRgb[1] * 255), Math.round(sssRgb[2] * 255));
+        _fg.wetSpr = getSoftShadowSpr(Math.round(hr[0] * 255), Math.round(hr[1] * 255), Math.round(hr[2] * 255));
+        _fg.shBase = (0.24 + 0.16 * (1 - dk)) * (1 - dk * 0.72);
+        _fg.aoBase = 0.22 * (1 - dk * 0.5);
+        _fg.sssAlpha = (0.10 + 0.08 * grade.gm) * (1 - dk * 1.4);
+        _fg.skyCol = `rgba(${Math.round(ws[0] * 255)}, ${Math.round(ws[1] * 255)}, ${Math.round(ws[2] * 255)}, ${skyA.toFixed(3)})`;
+        _fg.shallowCol = mixOklab([0.34, 0.80, 0.78], [0.22, 0.42, 0.54], dk * 0.85);
+        _fg.deepCol = mixOklab([0.05, 0.24, 0.34], [0.06, 0.12, 0.26], dk * 0.85);
+        _fg.fmRgb = grade.gm > 0.2 ? '255,238,208' : (dk > 0.45 ? '186,214,244' : '240,252,255');
+    }
+
     function drawGround(c, iso, x, y, tile) {
         if (!enabled || !tile || !c) return;
         const lvl = gfxLevel();
@@ -27436,87 +27495,71 @@ const GBRadiance = (function () {
         const hw = TILE_W_HALF;
         const hh = TILE_H_HALF;
         const tm = typeof state.time === 'number' ? state.time : 12;
-        const dk = currentDarkness(tm);
-        const grade = gradeForTime(tm, dk);
+        const seNow = typeof state !== 'undefined' && state ? state.seasonIndex : 0;
+        _syncGroundFrame(tm, seNow, lvl);
+        const dk = _fg.dk;
+        const grade = _fg.grade;
         const isWater = tile.terrain === 'river' || tile.terrain === 'pond' || tile.terrain === 'water';
 
         // 4a. iso-native Heightfield Directional Sun Shadow & Oklab Split-Tone Foliage/Wall Shadows
         if (!isWater && dk < 0.85) {
+            const prevA = c.globalAlpha;
             const vis = sunVis[idx];
             if (vis < 0.96) {
-                const leaf = leafTint[idx];
-                const rawAlpha = (1 - vis) * (0.24 + 0.16 * (1 - dk)) * (1 - dk * 0.72);
-                const shAlpha = leaf > 0.35 ? rawAlpha * 0.78 : rawAlpha;
+                const isLeaf = leafTint[idx] > 0.35;
+                const shAlpha = (1 - vis) * _fg.shBase * (isLeaf ? 0.78 : 1.0);
                 if (shAlpha > 0.025) {
-                    let rgb;
-                    if (leaf > 0.35) {
-                        const lf = mixOklab([0.19, 0.29, 0.12], [0.28, 0.22, 0.20], grade.gm * 0.5);
-                        rgb = [Math.round(lf[0] * 255), Math.round(lf[1] * 255), Math.round(lf[2] * 255)];
-                    } else {
-                        const sh = grade.shadow;
-                        rgb = [Math.round(sh[0] * 255), Math.round(sh[1] * 255), Math.round(sh[2] * 255)];
-                    }
-                    const spr = getSoftShadowSpr(rgb[0], rgb[1], rgb[2]);
                     const penumbra = 1.16 + 0.10 * (occDist ? occDist[idx] : 1);
                     const sw = TILE_W * penumbra, shh = TILE_H * penumbra;
-                    c.save();
-                    c.globalAlpha = shAlpha;
-                    c.drawImage(spr, cx - sw / 2, cy - shh / 2, sw, shh);
-                    c.restore();
+                    c.globalAlpha = prevA * shAlpha;
+                    c.drawImage(isLeaf ? _fg.leafSpr : _fg.wallSpr, cx - sw / 2, cy - shh / 2, sw, shh);
+                    c.globalAlpha = prevA;
                 }
             }
             // Runtime neighbor-tile ambient occlusion in narrow galis & courtyard pockets
             const aoVal = tileAO ? tileAO[idx] : 0;
             const bld = tile.building;
-            if (aoVal > 0.12 && (!bld || bld === 'None' || LIT_ROADS.has(bld) || bld === 'DirtPath')) {
-                const aoSpr = getSoftShadowSpr(32, 24, 34);
+            const aoMin = (isCoarseOrLowMem || lvl <= 1) ? 0.25 : 0.12;
+            if (aoVal > aoMin && (!bld || bld === 'None' || LIT_ROADS.has(bld) || bld === 'DirtPath')) {
                 const aw = TILE_W * 1.12, ah = TILE_H * 1.12;
-                c.save();
-                c.globalAlpha = aoVal * 0.22 * (1 - dk * 0.5);
-                c.drawImage(aoSpr, cx - aw / 2, cy - ah / 2, aw, ah);
-                c.restore();
+                c.globalAlpha = prevA * aoVal * _fg.aoBase;
+                c.drawImage(_fg.aoSpr, cx - aw / 2, cy - ah / 2, aw, ah);
+                c.globalAlpha = prevA;
             }
             // Runtime canopy subsurface scattering (SSS) warm backlit leaf glow
-            if (dk < 0.65 && foliageMap[idx] > 0.5) {
-                const sssRgb = mixOklab([0.74, 0.90, 0.34], [1.0, 0.78, 0.36], grade.gm);
-                const sssSpr = getSoftShadowSpr(Math.round(sssRgb[0] * 255), Math.round(sssRgb[1] * 255), Math.round(sssRgb[2] * 255));
+            if (dk < 0.65 && foliageMap[idx] > 0.5 && _fg.sssAlpha > 0.01 && (!(isCoarseOrLowMem || lvl <= 1) || typeof camera === 'undefined' || camera.zoom >= 0.9)) {
                 const gw = TILE_W * 0.95, gh = TILE_H * 0.95;
-                c.save();
+                const prevComp = c.globalCompositeOperation;
                 c.globalCompositeOperation = 'screen';
-                c.globalAlpha = (0.10 + 0.08 * grade.gm) * (1 - dk * 1.4);
-                c.drawImage(sssSpr, cx - gw / 2, cy - gh / 2 - TILE_H * 0.35, gw, gh);
-                c.restore();
+                c.globalAlpha = prevA * _fg.sssAlpha;
+                c.drawImage(_fg.sssSpr, cx - gw / 2, cy - gh / 2 - TILE_H * 0.35, gw, gh);
+                c.globalCompositeOperation = prevComp;
+                c.globalAlpha = prevA;
             }
             // Runtime wet-surface roughness modulation on monsoon paved roads
-            const seNow = typeof state !== 'undefined' && state ? state.seasonIndex : 0;
-            if ((seNow === 4 || seNow === 5) && (bld === 'Street' || bld === 'Road' || bld === 'MainRoad' || bld === 'Highway')) {
-                const hr = grade.sky.horizon;
-                const wetSpr = getSoftShadowSpr(Math.round(hr[0] * 255), Math.round(hr[1] * 255), Math.round(hr[2] * 255));
+            if (_fg.isMonsoon && (bld === 'Street' || bld === 'Road' || bld === 'MainRoad' || bld === 'Highway')) {
                 const ww = TILE_W * 0.72, wh = TILE_H * 0.68;
                 const hash = ((x * 73 + y * 139) & 15) / 15;
-                c.save();
+                const prevComp = c.globalCompositeOperation;
                 c.globalCompositeOperation = 'screen';
-                c.globalAlpha = 0.09 + 0.06 * hash;
-                c.drawImage(wetSpr, cx - ww / 2, cy - wh / 2, ww, wh);
-                c.restore();
+                c.globalAlpha = prevA * (0.09 + 0.06 * hash);
+                c.drawImage(_fg.wetSpr, cx - ww / 2, cy - wh / 2, ww, wh);
+                c.globalCompositeOperation = prevComp;
+                c.globalAlpha = prevA;
             }
         }
 
         // 4b. EDT Water Depth, Shore Foam, Daytime Caustics, Oklab Fresnel Sheen & Bank Reflections
         if (isWater) {
             const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
-            const useClip = lvl >= 2 && !isCoarseOrLowMem;
+            const useClip = _fg.useClip;
             const depth = waterDepth ? waterDepth[idx] : 1.0;
             const depthT = Math.min(1, Math.max(0, (depth - 0.9) / 2.2));
-
-            // Oklab time-of-day Fresnel sky reflection (apricot golden hour / crisp silver-indigo moonlight)
-            const ws = grade.waterSky;
-            const skyA = dk > 0.55 ? (0.14 + 0.14 * dk) : (0.13 + 0.13 * grade.gm);
-            const skyCol = `rgba(${Math.round(ws[0] * 255)}, ${Math.round(ws[1] * 255)}, ${Math.round(ws[2] * 255)}, ${skyA.toFixed(3)})`;
+            const skyCol = _fg.skyCol;
 
             // EDT shallow-turquoise -> deep-teal depth tint
-            const shallowCol = mixOklab([0.34, 0.80, 0.78], [0.22, 0.42, 0.54], dk * 0.85);
-            const deepCol = mixOklab([0.05, 0.24, 0.34], [0.06, 0.12, 0.26], dk * 0.85);
+            const shallowCol = _fg.shallowCol;
+            const deepCol = _fg.deepCol;
             const depRgb = mixOklab(shallowCol, deepCol, depthT);
             const depAlpha = (depthT < 0.25 ? (0.14 * (1 - depthT * 3)) : (0.22 * depthT)) * (1 - dk * 0.25);
 
@@ -27588,7 +27631,7 @@ const GBRadiance = (function () {
                 const foamInset = 0.18 + 0.06 * wave;
                 const foamA = (0.24 + 0.14 * wave) * (1 - dk * 0.62);
                 if (foamA > 0.03) {
-                    const fmRgb = grade.gm > 0.2 ? '255,238,208' : (dk > 0.45 ? '186,214,244' : '240,252,255');
+                    const fmRgb = _fg.fmRgb;
                     const V = [
                         [cx, cy - hh], // T
                         [cx + hw, cy], // R
